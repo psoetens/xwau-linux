@@ -192,14 +192,18 @@ else
 fi
 
 # ---------------------------------------------------------------- step 4: Kron4ek wine-11
+# Use the NEW-WoW64 build (…-amd64-wow64): 32-bit game code runs inside a 64-bit
+# process, so it has no 32-bit virtual-address ceiling. The classic-WoW64 build
+# (…-amd64, with lib/wine/i386-unix) runs the game as a real 32-bit process, which
+# OOMs on the full-res concourse skins (hook_32bpp_net) at concourse entry.
 if [ -z "$WINE_DIR" ]; then
-    WINE_DIR="$HOME/.local/opt/wine-${WINE_VERSION}-amd64"
+    WINE_DIR="$HOME/.local/opt/wine-${WINE_VERSION}-amd64-wow64"
     if [ -x "$WINE_DIR/bin/wine" ]; then
-        log "Kron4ek wine-$WINE_VERSION already present: $WINE_DIR"
+        log "Kron4ek wine-$WINE_VERSION (new-WoW64) already present: $WINE_DIR"
     else
-        log "Downloading Kron4ek wine-$WINE_VERSION-amd64"
+        log "Downloading Kron4ek wine-$WINE_VERSION-amd64-wow64 (new-WoW64)"
         cd "$WORK"
-        TB="wine-${WINE_VERSION}-amd64.tar.xz"
+        TB="wine-${WINE_VERSION}-amd64-wow64.tar.xz"
         BASE="https://github.com/Kron4ek/Wine-Builds/releases/download/${WINE_VERSION}"
         [ -f "$TB" ] || curl -L -o "$TB" "$BASE/$TB"
         curl -sL -o sha256sums.txt "$BASE/sha256sums.txt" || true
@@ -303,10 +307,13 @@ xwau_restore_config "$GAME"
 #   libbz2.so.1.0  — Fedora patches bzip2's soname to libbz2.so.1 (Debian keeps
 #                    .so.1.0), so on Fedora we stage its ABI-identical libbz2.so.1
 # The by-name host libs (glib/libva/libX11/...) were already gated in step 2b.
-LIB32="$GAME/.linux-lib32"
-mkdir -p "$LIB32"
-xwau_stage_leaf "$LIB32" "libvpx.so.6"   "$RELEASE_TAG" || true
-xwau_stage_leaf "$LIB32" "libbz2.so.1.0" "$RELEASE_TAG" \
+# Under new-WoW64 the game is a 64-bit process, so winegstreamer loads the 64-bit
+# GE plugins + these 64-bit leaves (staged into .linux-lib64, on the launcher's
+# LD_LIBRARY_PATH).
+LIB64="$GAME/.linux-lib64"
+mkdir -p "$LIB64"
+xwau_stage_leaf elf64 "$LIB64" "libvpx.so.6"   "$RELEASE_TAG" || true
+xwau_stage_leaf elf64 "$LIB64" "libbz2.so.1.0" "$RELEASE_TAG" \
     libbz2.so.1 libbz2.so.1.0.8 libbz2.so.1.0.6 libbz2.so.1.0.4 || true
 
 # ---------------------------------------------------------------- step 10: launcher
@@ -322,13 +329,13 @@ export WINEPREFIX="$PREFIX"
 "\$WINE_DIR/bin/wineserver" -k 2>/dev/null; sleep 1
 export WINELOADER="\$WINE_DIR/bin/wine" WINESERVER="\$WINE_DIR/bin/wineserver"
 export PATH="\$WINE_DIR/bin:\$PATH"
-# HD .mp4 cutscenes go through Media Foundation -> winegstreamer. The game is
-# 32-bit (WoW64), so use GE's 32-bit gstreamer plugins + GE's 32-bit codec libs,
-# plus the game-local libvpx.so.6 (GE ships no 32-bit libvpx). Kron4ek ships no
-# codecs, hence the GE donor.
-export GST_PLUGIN_SYSTEM_PATH_1_0="\$GE/lib/i386-linux-gnu/gstreamer-1.0"
+# HD .mp4 cutscenes go through Media Foundation -> winegstreamer. Under new-WoW64
+# the game runs as a 64-bit process, so winegstreamer loads GE's 64-bit gstreamer
+# plugins + GE's 64-bit codec libs, plus the game-local 64-bit libvpx.so.6 (GE
+# ships no libvpx). Kron4ek ships no codecs, hence the GE donor.
+export GST_PLUGIN_SYSTEM_PATH_1_0="\$GE/lib/x86_64-linux-gnu/gstreamer-1.0"
 export GST_PLUGIN_PATH="\$GST_PLUGIN_SYSTEM_PATH_1_0"
-export LD_LIBRARY_PATH="\$GAME/.linux-lib32:\$GE/lib/i386-linux-gnu:\${LD_LIBRARY_PATH:-}"
+export LD_LIBRARY_PATH="\$GAME/.linux-lib64:\$GE/lib/x86_64-linux-gnu:\${LD_LIBRARY_PATH:-}"
 cd "\$GAME" || exit 1
 export WINEDEBUG=-all
 # Cap to 60 fps — the XWA engine misbehaves above 60 (community-documented).
@@ -358,24 +365,24 @@ LAUNCHEOF
 chmod +x "$LAUNCHER"
 
 # ---------------------------------------------------------------- step 11: video codec self-check
-# Resolve the 32-bit cutscene decode plugins exactly as the launcher will, and
-# report any missing dep LOUDLY now — so a gap surfaces here, not as silent black
-# cutscenes for the user.
-log "Checking 32-bit video codec deps (HD cutscenes)"
-_gst32="$GE/lib/i386-linux-gnu/gstreamer-1.0"
+# Resolve the 64-bit cutscene decode plugins exactly as the launcher will (the
+# game is a 64-bit process under new-WoW64), and report any missing dep LOUDLY
+# now — so a gap surfaces here, not as silent black cutscenes for the user.
+log "Checking 64-bit video codec deps (HD cutscenes)"
+_gst64="$GE/lib/x86_64-linux-gnu/gstreamer-1.0"
 _vid_missing=0
 for p in libgstlibav libgstisomp4 libgstvideoparsersbad; do
-    _so="$_gst32/$p.so"
+    _so="$_gst64/$p.so"
     if [ ! -f "$_so" ]; then
-        warn "video: $p.so not found in GE donor ($_gst32)"; _vid_missing=1; continue
+        warn "video: $p.so not found in GE donor ($_gst64)"; _vid_missing=1; continue
     fi
-    _miss=$(LD_LIBRARY_PATH="$GAME/.linux-lib32:$GE/lib/i386-linux-gnu" ldd "$_so" 2>/dev/null | awk '/not found/{print $1}' | tr '\n' ' ')
+    _miss=$(LD_LIBRARY_PATH="$GAME/.linux-lib64:$GE/lib/x86_64-linux-gnu" ldd "$_so" 2>/dev/null | awk '/not found/{print $1}' | tr '\n' ' ')
     if [ -n "$_miss" ]; then
-        warn "video: $p.so is missing 32-bit dep(s): $_miss"; _vid_missing=1
+        warn "video: $p.so is missing 64-bit dep(s): $_miss"; _vid_missing=1
     fi
 done
 if [ "$_vid_missing" = 1 ]; then
-    warn "HD cutscenes will be BLACK (audio only) until the missing 32-bit lib(s) above are placed in $GAME/.linux-lib32/"
+    warn "HD cutscenes will be BLACK (audio only) until the missing 64-bit lib(s) above are placed in $GAME/.linux-lib64/"
 else
     echo "    video codec deps OK (mp4/h264/aac)"
 fi

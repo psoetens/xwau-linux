@@ -45,7 +45,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------------------------------------------------------------- defaults
 WORK="$HOME/.cache/xwau-linux-install"
-STEAM_ROOT="$HOME/.local/share/Steam"
+# First existing Steam root: native, else Flatpak/Snap (see xwau_steam_roots).
+# Falls back to the native path if none exist yet; --steam-root overrides.
+STEAM_ROOT="$(xwau_steam_roots | head -n1)"; : "${STEAM_ROOT:=$HOME/.local/share/Steam}"
 COMPAT_DIR="$STEAM_ROOT/compatibilitytools.d"
 WRAP="$HOME/.local/share/xwau-linux/xwa-steam-run.sh"   # host launch wrapper (silences GNOME not-responding dialog during shader compile)
 RELEASE_TAG="v0.6.0"          # our-binaries fallback release (--our-binaries/--bin-dir)

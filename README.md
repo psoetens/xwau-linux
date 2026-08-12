@@ -188,19 +188,17 @@ cd xwau-linux-0.6.0                        # the newer release you downloaded
 
 ## Troubleshooting
 
-- **HD cutscenes are black (audio only):** GE's 32-bit cutscene codecs need a
-  slice of the host's **32-bit (multilib) userland** that GE itself does not
-  ship. The standalone installer checks for it up front — *before* any large
-  download — and if it's missing it stops and prints the exact one-line
-  `apt`/`dnf`/`pacman` command to install it (pass `--skip-codec-check` to
-  install anyway with audio-only cutscenes). Two libraries are staged
-  automatically into `<game-dir>/.linux-lib32/` because no distro ships them
-  under the name GE wants — `libvpx.so.6` (soname retired everywhere) and
-  `libbz2.so.1.0` (Fedora patches bzip2's soname to `libbz2.so.1`); if neither
-  a local copy nor the release asset is available, drop them there by hand.
-  Note on immutable/atomic distros (Bazzite, Silverblue): the needed 32-bit
-  libs usually ship preinstalled, so this rarely triggers — avoid layering
-  codec libs with `rpm-ostree` unless the check actually flags something.
+- **HD cutscenes are black (audio only):** GE's cutscene codecs need a slice of
+  the host's **64-bit userland** that GE itself does not ship (under new-WoW64 the
+  game runs as a 64-bit process, so these are the host's native libs — no 32-bit
+  multilib needed). The standalone installer checks for it up front — *before* any
+  large download — and if it's missing it stops and prints the exact one-line
+  `apt`/`dnf`/`pacman` command to install it (pass `--skip-codec-check` to install
+  anyway with audio-only cutscenes). Two libraries are staged automatically into
+  `<game-dir>/.linux-lib64/` because no distro ships them under the name GE wants —
+  `libvpx.so.6` (soname retired everywhere) and `libbz2.so.1.0` (Fedora patches
+  bzip2's soname to `libbz2.so.1`); these ship **in this repo**
+  (`installer/lib/libvpx.so.6.*`) so staging works offline.
 - **The game exits immediately:** X-Wing Alliance quits if no
   joystick/controller is connected — plug one in.
 - **First launch is slow / briefly shows the desktop:** it's compiling the DXVK
@@ -216,8 +214,9 @@ cd xwau-linux-0.6.0                        # the newer release you downloaded
   at all; this is kept as a reference artifact.
 - `installer/` — shared installer logic (`common.sh`, Steam auto-config).
 - `tools/` — the standalone launcher template.
-- `docs/` — [architecture notes](docs/win64-architecture.md) and the historical
-  32-bit [memory-pressure limitation](docs/memory-pressure.md).
+- `docs/` — [architecture notes](docs/win64-architecture.md) and the
+  [memory-pressure limitation](docs/memory-pressure.md) (a 32-bit-process VA
+  ceiling — now resolved by running the standalone on new-WoW64 wine).
 
 ## Requirements (summary)
 
@@ -225,7 +224,9 @@ cd xwau-linux-0.6.0                        # the newer release you downloaded
 - **wine-11** — needed for HD-video Media Foundation and the in-process hooks.
   The standalone installer bundles it (Kron4ek); the Steam installer uses Proton.
 - **No .NET/mono runtime** — the upstream XWAU binaries are native (NativeAOT).
-- DXVK (32-bit DLLs for the game) + 32-bit Vulkan drivers
+- DXVK (32-bit PE DLLs for the game). Under new-WoW64 the game's 32-bit code runs
+  in a 64-bit process, so the host's **64-bit** Vulkan driver is used (no separate
+  32-bit Vulkan ICD needed).
 
 
 ## License
