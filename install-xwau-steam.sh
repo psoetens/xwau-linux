@@ -17,8 +17,10 @@
 # Options:
 #   --game-dir PATH   game dir (default: auto-detect Steam)
 #   --work-dir PATH   scratch dir (default: ~/.cache/xwau-linux-install)
-#   --release TAG     win64 binary release to install (default v0.5.2)
-#   --bin-dir PATH    local win64 binaries (optional dev override; default: download from --release)
+#   --our-binaries    install psoetens-built binaries from --release instead of the
+#                     official XWAU2025_Linux.zip (default is the official zip)
+#   --release TAG     our-binaries release tag (fallback source; default v0.6.0)
+#   --bin-dir PATH    local win64 binaries (dev override; implies --our-binaries)
 #   --ratio {2,3}     XWAU aspect-ratio finalize (default 2 = 16:9)
 #   --preset NAME     veryLow|Low|Medium|High|Ultra (default High)
 #   --resolution WxH  force [hook_resolution]
@@ -46,12 +48,13 @@ WORK="$HOME/.cache/xwau-linux-install"
 STEAM_ROOT="$HOME/.local/share/Steam"
 COMPAT_DIR="$STEAM_ROOT/compatibilitytools.d"
 WRAP="$HOME/.local/share/xwau-linux/xwa-steam-run.sh"   # host launch wrapper (silences GNOME not-responding dialog during shader compile)
-RELEASE_TAG="v0.5.2"          # win64 binaries are downloaded from this release
+RELEASE_TAG="v0.6.0"          # our-binaries fallback release (--our-binaries/--bin-dir)
 APPID=361670
 PROTON_TOKEN="proton_11"      # Steam compat-tool id for Proton 11 (override: --proton-token)
 DO_STEAM_CONFIG=1             # auto-set compat tool + launch options (needs Steam closed)
 STEAM_CONFIG_ONLY=0          # --steam-config-only: just (re)apply the Steam config + wrapper
-GAME="" XWAU_FULL="" XWAU_UPD="" BIN_DIR=""   # --bin-dir = optional local-build override
+OUR_BINARIES=0               # default: official XWAU2025_Linux.zip
+GAME="" XWAU_FULL="" XWAU_UPD="" BIN_DIR=""   # --bin-dir = optional local-build override (implies --our-binaries)
 RATIO="" PRESET="" RESOLUTION="" CONCOURSE_PACE=""   # empty = default (or manifest, on --reinstall)
 SKIP_XWAU=0 SKIP_BINARIES=0 SKIP_CONFIGS=0
 REMOVE=0 REINSTALL=0
@@ -60,7 +63,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --game-dir) GAME="$2"; shift 2 ;;
         --work-dir) WORK="$2"; shift 2 ;;
-        --bin-dir) BIN_DIR="$2"; shift 2 ;;
+        --our-binaries) OUR_BINARIES=1; shift ;;
+        --bin-dir) BIN_DIR="$2"; OUR_BINARIES=1; shift 2 ;;
         --release) RELEASE_TAG="$2"; shift 2 ;;
         --xwau-full) XWAU_FULL="$2"; shift 2 ;;
         --xwau-upd) XWAU_UPD="$2"; shift 2 ;;
@@ -77,7 +81,7 @@ while [ $# -gt 0 ]; do
         --skip-configs) SKIP_CONFIGS=1; shift ;;
         --remove) REMOVE=1; shift ;;
         --reinstall) REINSTALL=1; shift ;;
-        -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "unknown option: $1 (see --help)"; exit 2 ;;
     esac
 done
@@ -96,7 +100,7 @@ fi
 # (outside the Proton container) and silences GNOME's "not responding" dialog for
 # the duration of the game — first-launch DXVK shader compile briefly hangs the
 # window. (We do NOT wrap %command% itself; the prefix just brackets it.)
-LAUNCH_OPTS="WINEDLLOVERRIDES=\"ddraw=n,b;dinput=n,b;dinput8=n,b;windowscodecs=b\" \"$WRAP\" %command%"
+LAUNCH_OPTS="DXVK_FRAME_RATE=60 WINEDLLOVERRIDES=\"ddraw=n,b;dinput=n,b;dinput8=n,b;windowscodecs=b\" \"$WRAP\" %command%"
 
 print_manual_steam_steps() {
     cat <<EOF
@@ -278,7 +282,13 @@ xwau_vanilla_backup "$GAME"
     "$USERPROFILE" "$WORK" "$XWAU_FULL" "$XWAU_UPD" "$RATIO" "$PRESET"
 
 # ---------------------------------------------------------------- step 7: binaries
-[ "$SKIP_BINARIES" = 1 ] || xwau_install_binaries "$GAME" "$BIN_DIR" "$RELEASE_TAG" "$WORK"
+if [ "$SKIP_BINARIES" != 1 ]; then
+    if [ "$OUR_BINARIES" = 1 ]; then
+        xwau_install_binaries "$GAME" "$BIN_DIR" "$RELEASE_TAG" "$WORK"
+    else
+        xwau_install_official_linux "$GAME" "$WORK"
+    fi
+fi
 
 # ---------------------------------------------------------------- step 8: config
 [ "$SKIP_CONFIGS" = 1 ] || xwau_config_overlay "$GAME" "$RESOLUTION" "$CONCOURSE_PACE"

@@ -152,7 +152,49 @@ xwau_payload_replay() {
     fi
 }
 
-# ---- win64 binary overlay (force-shim ddraw, native hook_patcher, CLR-hosting shims) ----
+# ---- official upstream Linux binary patch (the DEFAULT source) ----
+# The XWAU team publishes native (NativeAOT, no .NET/mono) Linux binaries as
+# XWAU2025_Linux.zip; extracting it over the installed mod is the supported path.
+# We pin the release + sha256 so installs are reproducible.
+XWAU_LINUX_URL="https://github.com/morallo/xwa_ddraw_d3d11/releases/download/20260808_linux/XWAU2025_Linux.zip"
+XWAU_LINUX_SHA256="6054fc65915ce0145b7ae44d8154f5bd0fa26b6da08cadde4f4735673c3b5ba6"
+
+# xwau_install_official_linux GAME WORK
+# Download (cached, checksum-verified) + extract XWAU2025_Linux.zip over the game
+# dir, then remove Windows-cased duplicates so only the Linux-zip copies remain
+# (Linux is case-sensitive; the mod ships e.g. TGSMUSH.dll while the zip ships
+# TGSMUSH.DLL — both would otherwise coexist and the wrong one could load).
+xwau_install_official_linux() {
+    local game="$1" work="${2:-$HOME/.cache/xwau-linux-install}"
+    local zip="$work/XWAU2025_Linux.zip"
+    mkdir -p "$work"
+    if [ -f "$zip" ] && [ "$(sha256sum "$zip" | awk '{print $1}')" = "$XWAU_LINUX_SHA256" ]; then
+        log "Using cached official XWAU2025_Linux.zip"
+    else
+        log "Downloading official XWAU2025_Linux.zip (native XWAU binaries)"
+        curl -fL -o "$zip" "$XWAU_LINUX_URL" || { rm -f "$zip"; die "download failed: $XWAU_LINUX_URL"; }
+        [ "$(sha256sum "$zip" | awk '{print $1}')" = "$XWAU_LINUX_SHA256" ] \
+            || { rm -f "$zip"; die "XWAU2025_Linux.zip checksum mismatch (expected $XWAU_LINUX_SHA256)"; }
+    fi
+    log "Applying official Linux binaries over the game dir"
+    # Extract to a staging dir first so we can enumerate the exact names it ships.
+    local stage; stage="$(mktemp -d)"
+    unzip -oq "$zip" -d "$stage" || { rm -rf "$stage"; die "failed to extract XWAU2025_Linux.zip"; }
+    # For every file the zip provides, drop any same-name-different-case sibling in
+    # the target dir BEFORE copying, so the Linux copy is the only one present.
+    ( cd "$stage" && find . -type f -printf '%P\n' ) | while IFS= read -r rel; do
+        local dir base tgtdir keep
+        dir="$(dirname "$rel")"; base="$(basename "$rel")"
+        tgtdir="$game/$dir"; mkdir -p "$tgtdir"
+        # remove case-variant duplicates (but not the exact target name)
+        find "$tgtdir" -maxdepth 1 -iname "$base" ! -name "$base" -type f -delete 2>/dev/null || true
+        cp -f "$stage/$rel" "$tgtdir/$base"
+    done
+    rm -rf "$stage"
+    echo "    installed official XWAU2025_Linux.zip binaries"
+}
+
+# ---- win64 binary overlay — OUR built binaries (--our-binaries / --bin-dir fallback) ----
 # xwau_install_binaries GAME BIN_DIR RELEASE_TAG WORK
 # If BIN_DIR is empty, downloads the binaries from the GitHub release RELEASE_TAG
 # (checksum-verified) into WORK; BIN_DIR is the developer override for local builds.

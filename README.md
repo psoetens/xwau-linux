@@ -35,15 +35,17 @@ Two installers — **pick the one for where you own the game:**
   frozen for a minute; later launches are fast.)
 
 - **GOG (or any non-Steam copy) → `install-xwau-linux.sh`** .
-  Bundles **Kron4ek wine-11** + **wine-mono**, and uses a **GE-Proton** as the
-  DXVK + gstreamer-codec donor. It builds its own wine prefix and writes a
-  launcher — no Steam required. See the GOG setup below.
+  Bundles **Kron4ek wine-11** and uses a **GE-Proton** as the DXVK +
+  gstreamer-codec donor. It builds its own wine prefix and writes a launcher —
+  no Steam required. The upstream XWAU binaries are now native (NativeAOT), so
+  **no .NET/mono runtime is installed**. See the GOG setup below.
 
 Both installers need the two XWAU 2025 zips, which you download yourself from
 [xwaupgrade.com](https://www.xwaupgrade.com/): `XWAU2025_Full_1.0.0.zip` and
-`XWAU2025_UPD_1.1.0.zip`. By default the installer **downloads the prebuilt
-Linux binaries from the latest release**; pass `--bin-dir` only if you want to
-use a local build instead.
+`XWAU2025_UPD_1.1.0.zip`. By default the installers apply the **official
+`XWAU2025_Linux.zip`** (native XWAU binaries, no .NET/mono) — see the
+[community wiki](https://github.com/morallo/xwa_ddraw_d3d11/wiki/XWAU-and-TFTC-in-Linux).
+Pass `--our-binaries` (or `--bin-dir PATH`) to use psoetens-built binaries instead.
 
 ## Get the installer
 
@@ -51,12 +53,12 @@ You don't need `git` — grab the release tarball and unpack it (the installer i
 a small tree of scripts, not a single file, so download the whole thing):
 
 ```bash
-curl -fL https://github.com/psoetens/xwau-linux/archive/refs/tags/v0.5.2.tar.gz | tar xz
-cd xwau-linux-0.5.2
+curl -fL https://github.com/psoetens/xwau-linux/archive/refs/tags/v0.6.0.tar.gz | tar xz
+cd xwau-linux-0.6.0
 ```
 
 That tag's scripts are pinned to download the matching prebuilt binaries, so the
-two always stay in sync. For a different version, swap `v0.5.2` for any tag on
+two always stay in sync. For a different version, swap `v0.6.0` for any tag on
 the [Releases](https://github.com/psoetens/xwau-linux/releases) page.
 
 If you *do* have `git` (e.g. to contribute or track `main`):
@@ -97,8 +99,8 @@ That `app/` directory is your game dir — pass it as `--game-dir` below.
 ```
 
 This builds the wine prefix, installs XWAU 2025 into the game dir (keeping a
-`.vanilla` backup next to it), downloads the Linux binaries from the release,
-and writes an `xwa-linux-launch.sh` launcher into the game dir.
+`.vanilla` backup next to it), applies the official `XWAU2025_Linux.zip`
+binaries, and writes an `xwa-linux-launch.sh` launcher into the game dir.
 
 ### Run for GOG
 
@@ -167,7 +169,7 @@ preset / resolution) recorded in `<game-dir>/.xwau-install.json` at first instal
 so you don't re-pass the ~6.6 GB `--xwau-full` / `--xwau-upd` arguments:
 
 ```bash
-cd xwau-linux-0.5.2                        # the newer release you downloaded
+cd xwau-linux-0.6.0                        # the newer release you downloaded
 ./install-xwau-steam.sh --reinstall        # tears down the old version, installs this one
 ```
 
@@ -208,10 +210,10 @@ cd xwau-linux-0.5.2                        # the newer release you downloaded
 
 ## What's in this repo
 
-- `hook-patcher-native/` — a native (unmanaged) C++ reimplementation of XWAU's
-  managed `hook_patcher`. The upstream one is a managed IJW assembly that
-  bootstraps the CLR in `DllMain`; the native port removes that so the game can
-  run under **wine-mono** (no ~400 MB dotnet48 install). See its README.
+- `hook-patcher-native/` — a native C++ reimplementation of XWAU's once-managed
+  `hook_patcher`, from when the hooks needed the CLR. **Historical:** upstream
+  XWAU now ships native (NativeAOT) binaries, so no .NET/mono runtime is needed
+  at all; this is kept as a reference artifact.
 - `installer/` — shared installer logic (`common.sh`, Steam auto-config).
 - `tools/` — the standalone launcher template.
 - `docs/` — [architecture notes](docs/win64-architecture.md) and the historical
@@ -222,7 +224,7 @@ cd xwau-linux-0.5.2                        # the newer release you downloaded
 - X-Wing Alliance (GOG or Steam) + the XWAU 2025 zips
 - **wine-11** — needed for HD-video Media Foundation and the in-process hooks.
   The standalone installer bundles it (Kron4ek); the Steam installer uses Proton.
-- A CLR runtime in the prefix: **wine-mono** (default) *or* dotnet48
+- **No .NET/mono runtime** — the upstream XWAU binaries are native (NativeAOT).
 - DXVK (32-bit DLLs for the game) + 32-bit Vulkan drivers
 
 

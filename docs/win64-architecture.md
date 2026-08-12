@@ -2,6 +2,12 @@
 
 **Status: `win64` branch. Validated end-to-end 2026-06-29.**
 
+> **Update (v0.6, 2026-08):** upstream XWAU now ships **native (NativeAOT)**
+> launcher + hooks + tools — there is **no .NET/mono runtime** anywhere. The
+> "in-process .NET hooks / CLR-hosting" discussion below is historical; the
+> current installer applies the official `XWAU2025_Linux.zip` and installs no
+> wine-mono/dotnet48. The WoW64 + DXVK/vkd3d + gstreamer-codec parts still apply.
+
 The win64 architecture replaces the entire fragile 32-bit workaround stack the
 `main` (win32) branch carries. The 32-bit game runs under **WoW64 in a win64
 prefix**, the .NET hooks run **in-process** (no sidecar), full-res skins fit (no
