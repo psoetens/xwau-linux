@@ -215,6 +215,29 @@ xwau_install_official_linux() {
     echo "    installed official XWAU2025_Linux.zip binaries"
 }
 
+# ---- concourse hook overlay — OUR ultrawide fix over the upstream hook ----
+# Both binary sources (official XWAU2025_Linux.zip and our --our-binaries release)
+# ship the UNpatched upstream hook_concourse.dll, which anchors the HD concourse 2D
+# layer to a 16:9 slab and clips it on backbuffers wider than 16:9 (e.g. 3440×1440).
+# Overlay our fixed build (see installer/payload/README.md) over whatever the binary
+# step laid down, backing the upstream one up as *.xwau-orig. sha256-pinned so a bad
+# bundled file fails loudly. No-op once upstream ships the fix (drop this then).
+# xwau_install_concourse_hook GAME SCRIPT_DIR
+XWAU_CONCOURSE_HOOK_SHA256="6e0cd1a968aa0d5d12b6dc3f58c81ad67a769f66f26d8bcfa8b24032821eeeb0"
+xwau_install_concourse_hook() {
+    local game="$1" script_dir="$2"
+    local src="$script_dir/installer/payload/hook_concourse.dll"
+    [ -f "$src" ] || die "bundled hook_concourse.dll missing: $src"
+    [ "$(sha256sum "$src" | awk '{print $1}')" = "$XWAU_CONCOURSE_HOOK_SHA256" ] \
+        || die "bundled hook_concourse.dll checksum mismatch (expected $XWAU_CONCOURSE_HOOK_SHA256)"
+    log "Overlaying ultrawide-fixed hook_concourse.dll"
+    local tgt; tgt="$(find "$game" -maxdepth 1 -iname hook_concourse.dll | head -1)"
+    tgt="${tgt:-$game/hook_concourse.dll}"
+    [ -f "$tgt" ] && [ ! -f "$tgt.xwau-orig" ] && cp "$tgt" "$tgt.xwau-orig"
+    cp -f "$src" "$tgt"
+    echo "    installed hook_concourse.dll (ultrawide fix)"
+}
+
 # ---- win64 binary overlay — OUR built binaries (--our-binaries / --bin-dir fallback) ----
 # xwau_install_binaries GAME BIN_DIR RELEASE_TAG WORK
 # If BIN_DIR is empty, downloads the binaries from the GitHub release RELEASE_TAG
