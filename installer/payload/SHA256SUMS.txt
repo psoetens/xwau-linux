@@ -1,0 +1,2 @@
+6e0cd1a968aa0d5d12b6dc3f58c81ad67a769f66f26d8bcfa8b24032821eeeb0  hook_concourse.dll
+3630c1f2b12724def0bcabe4844b1d909081176513defa4c45eb50d7d9dfb21c  ddraw_effects.dll

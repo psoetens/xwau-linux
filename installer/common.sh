@@ -215,27 +215,34 @@ xwau_install_official_linux() {
     echo "    installed official XWAU2025_Linux.zip binaries"
 }
 
-# ---- concourse hook overlay — OUR ultrawide fix over the upstream hook ----
+# ---- bundled payload overlays — OUR fixes over the upstream binaries ----
 # Both binary sources (official XWAU2025_Linux.zip and our --our-binaries release)
-# ship the UNpatched upstream hook_concourse.dll, which anchors the HD concourse 2D
-# layer to a 16:9 slab and clips it on backbuffers wider than 16:9 (e.g. 3440×1440).
-# Overlay our fixed build (see installer/payload/README.md) over whatever the binary
-# step laid down, backing the upstream one up as *.xwau-orig. sha256-pinned so a bad
-# bundled file fails loudly. No-op once upstream ships the fix (drop this then).
-# xwau_install_concourse_hook GAME SCRIPT_DIR
-XWAU_CONCOURSE_HOOK_SHA256="6e0cd1a968aa0d5d12b6dc3f58c81ad67a769f66f26d8bcfa8b24032821eeeb0"
-xwau_install_concourse_hook() {
+# ship stock upstream binaries that have Linux/ultrawide bugs we've since fixed:
+#   hook_concourse.dll  — HD concourse 2D anchored to a 16:9 slab / clipped past 16:9
+#                         (e.g. 3440×1440); fixed in xwa_hook_concourse ImageEffect.
+#   ddraw_effects.dll   — NULL ID3D11Texture2D::GetDesc crash on the concourse↔3D
+#                         transition; fixed by a build of morallo master.
+# Overlay every file in installer/payload/ over whatever the binary step laid down,
+# backing up the upstream one as *.xwau-orig (once). Each file is sha256-pinned via
+# installer/payload/SHA256SUMS.txt so a bad bundled file fails loudly. See
+# installer/payload/README.md; drop a file here once upstream ships its fix.
+# xwau_install_payload_overlays GAME SCRIPT_DIR
+xwau_install_payload_overlays() {
     local game="$1" script_dir="$2"
-    local src="$script_dir/installer/payload/hook_concourse.dll"
-    [ -f "$src" ] || die "bundled hook_concourse.dll missing: $src"
-    [ "$(sha256sum "$src" | awk '{print $1}')" = "$XWAU_CONCOURSE_HOOK_SHA256" ] \
-        || die "bundled hook_concourse.dll checksum mismatch (expected $XWAU_CONCOURSE_HOOK_SHA256)"
-    log "Overlaying ultrawide-fixed hook_concourse.dll"
-    local tgt; tgt="$(find "$game" -maxdepth 1 -iname hook_concourse.dll | head -1)"
-    tgt="${tgt:-$game/hook_concourse.dll}"
-    [ -f "$tgt" ] && [ ! -f "$tgt.xwau-orig" ] && cp "$tgt" "$tgt.xwau-orig"
-    cp -f "$src" "$tgt"
-    echo "    installed hook_concourse.dll (ultrawide fix)"
+    local pay="$script_dir/installer/payload" sums="$script_dir/installer/payload/SHA256SUMS.txt"
+    [ -f "$sums" ] || die "payload manifest missing: $sums"
+    ( cd "$pay" && sha256sum -c SHA256SUMS.txt ) >/dev/null \
+        || die "bundled payload checksum mismatch (see $sums)"
+    log "Overlaying bundled fixes over upstream binaries"
+    local f tgt
+    while read -r _sha f; do
+        [ -n "$f" ] || continue
+        [ -f "$pay/$f" ] || die "payload file listed in SHA256SUMS.txt but missing: $pay/$f"
+        tgt="$(find "$game" -maxdepth 1 -iname "$f" | head -1)"; tgt="${tgt:-$game/$f}"
+        [ -f "$tgt" ] && [ ! -f "$tgt.xwau-orig" ] && cp "$tgt" "$tgt.xwau-orig"
+        cp -f "$pay/$f" "$tgt"
+        echo "    installed $f (bundled fix)"
+    done < "$sums"
 }
 
 # ---- win64 binary overlay — OUR built binaries (--our-binaries / --bin-dir fallback) ----

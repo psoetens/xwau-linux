@@ -292,9 +292,9 @@ if [ "$SKIP_BINARIES" != 1 ]; then
     else
         xwau_install_official_linux "$GAME" "$WORK"
     fi
-    # Overlay our ultrawide-fixed concourse hook over whichever set was installed
-    # (both ship the unpatched upstream hook_concourse.dll).
-    xwau_install_concourse_hook "$GAME" "$SCRIPT_DIR"
+    # Overlay our bundled fixes (concourse hook, ddraw) over whichever set was
+    # installed — both ship the stock upstream binaries.
+    xwau_install_payload_overlays "$GAME" "$SCRIPT_DIR"
 fi
 
 # ---------------------------------------------------------------- step 9: config
