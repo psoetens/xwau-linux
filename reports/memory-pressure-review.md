@@ -80,8 +80,9 @@ document is about. With it, it holds near the top of the range and is stable. Ra
 
 Enabled in `installer/common.sh` as of 2026-08-28.
 
-**Unverified:** visual correctness through the side process, behaviour past 4 loads, and the
-cost of cross-process marshalling. Note the XWAU launcher (`Alliance.EXE`) spawns the player
+**Verified 2026-08-28:** rendering is correct through the side process -- concourse art and
+skins all render as expected (operator-confirmed over several missions).
+**Still unverified:** behaviour past 4 mission loads, and the cost of cross-process marshalling. Note the XWAU launcher (`Alliance.EXE`) spawns the player
 processes regardless of this flag; it has a `&RunXwaSideProcesses` menu item.
 
 **What this does NOT change:** the fixes below are still correct and still worth upstreaming.
