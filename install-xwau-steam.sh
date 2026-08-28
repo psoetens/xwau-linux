@@ -97,6 +97,19 @@ if [ "$DO_STEAM_CONFIG" = 1 ] && pgrep -x steam >/dev/null 2>&1; then
     die "Steam is running — close it completely and re-run, or pass --no-steam-config to install without changing Steam's config."
 fi
 
+# DO NOT ADD PROTON_USE_WOW64=1 HERE (or to the Steam Launch Options).
+# It runs the 32-bit game inside a 64-BIT process. The STANDALONE installer does
+# use new-WoW64, but only because it also ships a matching 64-bit codec stack
+# (see 5829ec1). Proton's container is not set up that way, so with the flag set:
+#   - the game gets NO audio at all (A3dCreate failed)
+#   - gstreamer's aacparse fails ("Need codec_data for raw AAC")
+#   - the intro movie aborts glibc (munmap_chunk: invalid pointer) at its end,
+#     killing the process; the err:seh "invalid frame" lines are the aftermath.
+# Verified 2026-08-28: Steam had worked for a long time WITHOUT the flag, broke
+# with it, and worked again the moment xwa-steam-run.sh unset it (audio back,
+# intro movie completed, mission entered and exited cleanly).
+# The wrapper unsets it defensively; SOAK_USE_WOW64=1 re-enables for A/B tests.
+
 # Steam Launch Options the installer sets/prints. WINEDLLOVERRIDES makes the
 # game-dir ddraw/dinput hooks load. The xwa-steam-run.sh prefix runs on the host
 # (outside the Proton container) and silences GNOME's "not responding" dialog for

@@ -21,6 +21,40 @@ fi
 _restore() { [ -n "$_CA_RESTORE" ] && gsettings set org.gnome.mutter check-alive-timeout "$_CA_RESTORE" 2>/dev/null || true; }
 trap _restore EXIT INT TERM
 
+# ---- bound wine logging -------------------------------------------------
+# PROTON_LOG=1 in the launch options makes Proton enable +seh, and when the game
+# faults wine emits a full DWARF unwind dump per frame (trace:unwind:*, register
+# dumps, CFA instructions). Observed 2026-08-28: an 18 GB steam-361670.log in one
+# session, 6 GB from filling the disk, with the I/O storm making the game look
+# frozen at the mission briefing. The crash is real, but the firehose hides it.
+#
+# Keep the lines that diagnose OUR code -- [CONCOURSE]/[CUBE]/[DBG] via debugstr
+# and wine's own err: lines -- and drop the unwind tracing. SOAK_WINE_TRACE=1
+# restores the unbounded Proton default when you actually want it.
+# PROTON_LOG=1 is what makes Proton create ~/steam-<appid>.log at all, so KEEP
+# it -- unsetting it silences the channel entirely rather than bounding it.
+# Proton only supplies its own noisy default (which includes +seh) when WINEDEBUG
+# is unset, so setting WINEDEBUG here wins and drops the unwind tracing while
+# keeping the lines that diagnose our code.
+if [ "${SOAK_WINE_TRACE:-0}" != "1" ]; then
+    export PROTON_LOG=1
+    export WINEDEBUG="${WINEDEBUG:--all,+debugstr,err+all}"
+fi
+
+# ---- new-WoW64 opt-out ---------------------------------------------------
+# PROTON_USE_WOW64=1 in the launch options runs the 32-bit game inside a 64-BIT
+# process. The standalone installer handles that by shipping a 64-bit codec
+# stack (see 5829ec1), but on Steam we set the flag and left the container's
+# media plugins to cope -- and they do not: gstreamer's aacparse fails, the game
+# gets no audio at all (A3dCreate failed), and the intro movie aborts glibc
+# (munmap_chunk: invalid pointer) when its audio pipeline tears down.
+#
+# Steam worked for a long time before this flag was added, so default to NOT
+# using it. SOAK_USE_WOW64=1 puts it back for A/B testing.
+if [ "${SOAK_USE_WOW64:-0}" != "1" ]; then
+    unset PROTON_USE_WOW64
+fi
+
 "$@"                 # run the real %command% (enters the Proton container)
 rc=$?
 _restore; trap - EXIT INT TERM
