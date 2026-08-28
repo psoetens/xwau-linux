@@ -6,6 +6,8 @@
 - **Uncommitted, intentional:** `installer/common.sh` hunk for `xwau_steam_roots()` (require
   `steamapps/libraryfolders.vdf`; the native `~/.local/share/Steam` is a decoy stub holding only our GE-Proton
   donor). Proven during the Steam reinstall; commit it when the Steam path is re-tested.
+- Also modified, uncommitted: `reports/concourse-ultrawide-bug.md` (long Discord draft with the superseded
+  GetSurfaceDC theory; `concourse-ultrawide-bug-concise.md` is the authoritative hand-off — either update or drop the long one).
 - Untracked WIP zips / plans / scratch reports in the tree (71 files) — not part of any commit.
 
 ## What ships in `installer/payload/` (overlaid on both install paths by `xwau_install_payload_overlays`)
