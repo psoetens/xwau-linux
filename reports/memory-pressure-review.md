@@ -1,0 +1,88 @@
+# 32-bit address-space pressure in XWAU-on-Linux — critical review with measurements (2026-08-28)
+
+Setup: GOG standalone, Kron4ek wine-11.11 new-WoW64, DXVK 2.7.1 (GE-Proton10-34), 8 cores,
+3440×1440. Sampled every 5 s from `/proc/<pid>/maps`+`smaps` below 4 GB: class breakdown
+(`memory-classes-run1.csv`), largest anon regions, and contiguous free runs counting **unmapped gaps
+and anonymous PROT_NONE placeholders as free** (`memory-freeruns-run3.log`).
+
+## Corrections to earlier conclusions (mine)
+| earlier claim | measurement | verdict |
+|---|---|---|
+| "Reserved (PROT_NONE) VA is consumed" | a hook-free 32-bit `cmd.exe` in the same wine shows **one 1650 MB PROT_NONE block** at `0x00dd0000–0x68000000`: wine's placeholder for the 32-bit space, carved out on demand | **wrong** — PROT_NONE ≈ free-but-reserved |
+| H2 "two ~400 MB blocks are .NET GC reservations" | they are the leftover of that placeholder (R2 ends exactly at 0x68000000); `DOTNET_GCHeapHardLimit` reached the process and changed nothing | **falsified** |
+| H1 "DXVK maps GPU memory into the 32-bit space" | `/dev/nvidia*` mappings: 32 MB idle, 72 MB in mission | **falsified** |
+| "wine `out of memory for allocation` lines = real failures" | they also fire when an allocator *probes* a size and retries smaller (the .NET GC does); run 3 logged three while a 1.1 GB run was free | **unreliable signal** |
+| "the game leaks / caches 1.6 GB" (both readings) | see below: usage grows, but the killer is fragmentation | partly wrong |
+
+## What the space actually looks like
+| moment | mapped | truly used (rw/x + files) | free (gaps+placeholders) | runs | largest run |
+|---|---|---|---|---|---|
+| fresh concourse | 1758 | ~690 | 3415 | 224 | 2048 MB |
+| mission load peak (run 1) | 3832 | ~2400 | — | — | — |
+| during load (run 3) | — | — | 2236 | 308 | 1761 MB |
+| at the exit-mission crash (run 3) | — | — | **1876** | **376** | **73 MB** |
+
+Composition of the used part at baseline: game process heap **382 MB `rwx`** (the exe has no
+NX-compat flag, so wine gives it an executable heap) + 49 MB second heap segment, ~60 MB wine PE DLLs,
+small DXVK mappings. During a mission `anon rw` grows by ~1.1 GB: OPT/skin textures (each DirectDraw
+texture surface keeps a CPU copy of `w*h*bpp/8*2` — image + mip chain — for its whole life,
+`TextureSurface.cpp:56/679`), ddraw scratch buffers, and the two NativeAOT heaps.
+
+**Fragmentation, not exhaustion.** Sub-1 MB anonymous regions go 961 → 2831 across one mission; free
+runs 224 → 390 while the largest free run collapses 2048 → 73 MB. Thousands of 1–16 MB texture blocks
+are allocated during load and freed at exit, leaving holes too small for the next big contiguous request
+(64 MB cube face, 134 MB `TextureSurface::Lock` scratch = `w*h*4*2` for a 4096² texture, 134 MB
+`g_colorMapBuffer = size*8`). That is why the failures cluster on the **second** entry.
+
+## The .NET skins pipeline (`hook_32bpp_net`)
+`UpdateSkins` runs `distinctSkins.AsParallel().ForAll` and `opt.Textures...AsParallel().ForAll` with
+default parallelism (= 8 cores), each task decoding full-size 32bpp images. Capping the GC at 416 MB
+(`DOTNET_GCHeapHardLimit=0x1A000000`) **crashed on the first mission** with
+`System.AggregateException (Out of memory) at hook_32bpp_net.Main.UpdateSkins` — the Steam failure
+signature — so the transient .NET peak is **> 416 MB** with 1.7 GB of VA still free. No static caches
+in the hook: post-mission .NET memory is garbage, retained only by GC policy. Candidate levers, untested:
+`DOTNET_GCConserveMemory` (compaction/decommit, no cap) and reducing parallelism
+(`DOTNET_PROCESSOR_COUNT` — the knob string exists in the DLL; effect on NativeAOT unverified).
+
+## The exit-mission crash is a separate bug (fixed plan: concourse-null-bitmap-crash.md)
+backtrace-3 and -6: `hook_concourse` +0x244ae = `ID3D11Texture2D::GetDesc` on a **null** texture in
+`ImageEffect::DrawImage`, reached because `CreateBitmap()` ignores `CreateTexture2D`'s HRESULT and
+`DrawSurfaceDelegate` caches the null in `g_dataBitmaps`. Memory pressure is the trigger; the missing
+failure handling is the defect.
+
+## Low-hanging fruit, ranked by evidence
+1. **Null-safety in the concourse hook** (above) — turns a hard crash into a skipped surface.
+2. **`TextureSurface::Lock` / `g_colorMapBuffer` demands**: 134 MB contiguous each for a 4096² texture;
+   `ClearTextureBuffers()` runs only in the 3D present, so in 2D screens they persist. Freeing them on
+   `OnSizeChanged` returns two large holes right when the next load needs them.
+3. **Skins pipeline parallelism**: 8 concurrent full-size decodes drive the > 416 MB .NET peak; a
+   bounded `WithDegreeOfParallelism` (upstream) or a runtime knob would flatten it.
+4. Not fruit: the per-surface CPU texture copies are DirectDraw semantics (the game may re-Lock), and the
+   game-owned SRVs cannot be force-freed (upstream already crashed trying).
+
+## Run 4 — with the two fixes (hook `028cec42`, ddraw `4c773e60`)
+Peter did rapid enter/exit cycles. **Four mission loads succeeded** (runs 1–3: one or two), 0 cube-face
+failures, 0 `[CONCOURSE] CreateTexture2D failed` lines (the null-safety path never even triggered), no
+.NET fail-fast. Crash on the fifth load — **inside the game itself** (`xwingalliance+0xcdb12`, write to
+`0x2a8`, i.e. through a null pointer) right after wine refused an **85 MB** allocation; the largest free
+run at that moment was **85 MB** (alignment loses the rest). 1999 game code does not check `malloc`.
+
+| cycle | used (anon rw) at concourse | load peak | largest free run after |
+|---|---|---|---|
+| fresh | 545 | — | 2048 MB |
+| 1 | 1510 | 1647 | 188 MB |
+| 2 | 1541 | 2052 | 117 MB |
+| 3 | 1506 | 2256 | 85 MB |
+| 4 | — | crash at 85 MB request | — |
+
+Reading: the **steady state does not grow** (cache plateau ~1.5 GB, confirming Peter's reading), the
+**load peak grows** each cycle (more transient churn interleaved with survivors), and the **largest free
+run shrinks monotonically** — the fragmentation signature. Total free stays > 1.4 GB throughout. The per-
+surface CPU texture copies are transient (freed right after the last mip level uploads,
+`MipmapSurface.cpp:749`), so they fragment during load without persisting.
+
+**Where this leaves the ceiling:** with ddraw and the hooks made null-safe and their large scratch
+blocks released at transitions, the first thing to die is now the game's own large allocation. That is
+not reachable from our side without changing game memory behaviour (e.g. keeping the game's per-mission
+arenas allocated across missions, or a lower-resolution asset preset). Practical guidance for players:
+the install is stable for several sorties; restart the game every few missions on long sessions.

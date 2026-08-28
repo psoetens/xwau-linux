@@ -12,15 +12,20 @@ drop the file here and add its line to `SHA256SUMS.txt`. **When upstream ships a
 and a new `XWAU2025_Linux.zip` carries it, delete that file + its SHA256SUMS line;
 the overlay for it becomes a no-op.**
 
-## hook_concourse.dll  (md5 e2bb9499, 474112 B)
+## hook_concourse.dll  (md5 028cec42, 474112 B)
 - **Fix:** HD concourse ultrawide (21:9) — the 2D layer was anchored to a 16:9 slab
   and clipped on the right on backbuffers wider than 16:9 (e.g. 3440×1440).
 - **Source:** `psoetens/xwa_hooks` branch `concourse-fix` = JeremyAnsel `master` + one
   hunk in `xwa_hook_concourse/hook_concourse/ImageEffect.cpp` (see
   `reports/concourse-ultrawide.patch`). Built via the fork's `build-concourse.yml`.
 - Confirmed at native 3440×1440 (wine + DXVK, morallo ddraw), GOG.
+- **Fix 2 (ours, `0f5e96e`):** `CreateBitmap()` ignored `CreateTexture2D`'s HRESULT, the null
+  texture was cached in `g_dataBitmaps`/`g_videoBitmaps`, and `ImageEffect::DrawImage` dereferenced
+  it (`GetDesc`) → page fault at `hook_concourse+0x244ae` on the mission→concourse transition
+  (backtrace-3/-6). Now: failures are logged (`[CONCOURSE] CreateTexture2D failed hr=…`), never
+  cached, and the surface is skipped for that frame. Branch `concourse-null-bitmap`.
 
-## ddraw_effects.dll  (md5 56466d4c, 1697280 B)
+## ddraw_effects.dll  (md5 4c773e60, 1698304 B)
 - **Fix 1:** NULL `ID3D11Texture2D::GetDesc` crash on the concourse↔3D mission
   transition (return-from-mission). The official zip ships `6c63eddc`, which crashes.
   Already fixed in morallo master (`51e03ba`) but absent from the released zip.
@@ -39,8 +44,14 @@ the overlay for it becomes a no-op.**
   the address space and every reload dropped its cube maps (E_OUTOFMEMORY). Releasing
   before the face loop fixed it: verified 6/6 cube maps load with 0 failures and 0 wine
   OOM allocations, where before 2 failed with three failed 49/64 MB allocations.
+- **Fix 4 (ours, `de97937`):** `ResetMissionCubeMaps()` now actually releases the cube textures/SRVs
+  (previously it only forced a reload, keeping ~0.5 GB resident across the transition).
+- **Fix 5 (ours, `f6c986a`):** `ClearTextureBuffers()` also runs on `OnSizeChanged`, so the 134 MB
+  texture scratch buffers are returned at every concourse↔flight transition instead of persisting
+  through the 2D screens. Motivation: measured address-space fragmentation (largest free run 2048 MB →
+  73 MB after one mission; see `reports/memory-pressure-review.md`).
 - **Source:** `psoetens/xwa_ddraw_d3d11` branch `cubemap-fix` = morallo master
-  (`51e03ba`) + the LoadCubeMap patches (`508a76d`, `c51fb36`). Built via the fork's
+  (`51e03ba`) + patches `508a76d`, `c51fb36`, `de97937`, `f6c986a`. Built via the fork's
   `build-ddraw.yml`. NOTE: that workflow reports "failure" because the project has a
   post-build step copying the DLL into the upstream author's local GOG folders; the
   compile and link succeed and the artifact is good.
