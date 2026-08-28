@@ -116,3 +116,17 @@ planted; (2) the single remaining large contiguous demand in the concourse path 
 big hole at all; (3) shrinking GC segments is harmful; (4) ~850 MB of GC segment reservations still
 persist across cycles (next candidate: have the hook release them, e.g. a compacting collection after
 the skins are handed to the game, plus bounded parallelism upstream).
+
+| 9 | run-8 setup + `hook_32bpp_net` with parallelism 2 in code and `GC.Collect(Aggressive)` after each OPT hand-off | **14, stopped by choice** | 0 | 160 MB (typically ~400) |
+
+**Run 9:** `MEM_RESERVE` at the concourse falls to ~490–550 MB (run 8: 670–930) once the skins are handed
+over; the largest free run stays ~400–440 MB across cycles (run 8: 100–186). One wine probe in 14 loads.
+The 4338x3299 texture that dominated runs 5–6 is the HD briefing-map icon atlas
+(`Frontres/MAPICONS/L*_HD.dat`, LZMA-compressed 32bpp, one sheet per faction colour) — legitimately
+needed in the briefing room; only its single-shot upload was the problem.
+
+**Conclusion of the chase.** The Linux allocator was never at fault. The failures were three
+self-inflicted contiguous-memory demands on a 32-bit process — an 8-way parallel decode driving .NET
+GC segment reservations, a 57 MB single-shot texture upload, and cube maps held across reloads — plus
+two missing null checks that turned allocation failures into crashes. All are fixed in our overlays
+(`hook_concourse`, `hook_32bpp_net`, `ddraw_effects`) and are upstream-shaped.

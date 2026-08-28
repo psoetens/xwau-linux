@@ -63,4 +63,18 @@ the overlay for it becomes a no-op.**
 - Cube maps now load correctly on Linux (the "WIC failure" was address-space
   exhaustion, not a codec problem).
 
-sha256 of both is pinned in `SHA256SUMS.txt` (checked with `sha256sum -c`).
+## hook_32bpp_net.dll  (md5 9da21da8, 2784768 B, NativeAOT win-x86)
+- **Fix (ours, `1d72c63`):** the skins pipeline decoded full-size 32bpp images with PLINQ's default
+  parallelism (one per core). Each in-flight decode holds tens of MB of managed buffers; on 8 cores the
+  .NET GC reserved so much of the 32-bit address space during a mission load that XWA ran out of
+  memory (GC OOM in `UpdateSkins`), and the GC kept ~17 segment reservations of 33–50 MB alive across
+  missions, fragmenting the space (measured with VirtualQuery snapshots — see
+  `reports/memory-pressure-review.md`). Now: degree of parallelism 2 in code, and an aggressive
+  compacting GC after the OPT is handed to the game so the segments are released. Result: 14 mission
+  cycles without failure; MEM_RESERVE at the concourse ~500 MB instead of ~900; largest free run
+  ~400 MB instead of ~100–180.
+- **Source:** `psoetens/xwa_hooks` branch `skins-gc-release` (= JeremyAnsel master + this change).
+  Built by the fork's `build-concourse.yml` (NativeAOT publish output; the IL stub of the same name is
+  34–56 KB — always check the size).
+
+sha256 of all three is pinned in `SHA256SUMS.txt` (checked with `sha256sum -c`).
