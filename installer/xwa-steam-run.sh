@@ -55,6 +55,43 @@ if [ "${SOAK_USE_WOW64:-0}" != "1" ]; then
     unset PROTON_USE_WOW64
 fi
 
+# ---- optional: bypass the XWAU launcher ---------------------------------
+# Steam runs %INSTALLDIR%\ALLIANCE.exe (per installScript.vdf). That launcher
+# spawns the Xwa*Player side processes and then exits, orphaning them -- they
+# appear regardless of EnableSideProcess, which governs the HOOKS, not the
+# launcher. Captured 2026-08-28: the launcher's own command is exactly
+#   XWingAlliance.exe skipintro   (cwd = game dir, no special env)
+# so issuing that directly loses nothing except the extra processes.
+#
+# Opt in with SOAK_NO_LAUNCHER=1 or by creating <gamedir>/soak/no-launcher.
+_bypass=0
+[ "${SOAK_NO_LAUNCHER:-0}" = "1" ] && _bypass=1
+for _a in "$@"; do
+    case "$_a" in
+        *[Aa][Ll][Ll][Ii][Aa][Nn][Cc][Ee].[Ee][Xx][Ee])
+            case "$(basename "$_a")" in
+                [Xx][Ww][Ii][Nn][Gg]*) : ;;   # already the game exe
+                *) _dir=$(dirname "$_a")
+                   [ -f "$_dir/soak/no-launcher" ] && _bypass=1 ;;
+            esac ;;
+    esac
+done
+
+if [ "$_bypass" = "1" ]; then
+    _args=(); _swapped=0
+    for _a in "$@"; do
+        case "$(basename "$_a")" in
+            [Aa][Ll][Ll][Ii][Aa][Nn][Cc][Ee].[Ee][Xx][Ee])
+                _args+=("$(dirname "$_a")/XWingAlliance.exe" "skipintro"); _swapped=1 ;;
+            *) _args+=("$_a") ;;
+        esac
+    done
+    if [ "$_swapped" = "1" ]; then
+        echo "[xwa-steam-run] bypassing the XWAU launcher: running the game exe directly" >&2
+        set -- "${_args[@]}"
+    fi
+fi
+
 "$@"                 # run the real %command% (enters the Proton container)
 rc=$?
 _restore; trap - EXIT INT TERM
