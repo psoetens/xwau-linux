@@ -20,11 +20,31 @@ the overlay for it becomes a no-op.**
   `reports/concourse-ultrawide.patch`). Built via the fork's `build-concourse.yml`.
 - Confirmed at native 3440×1440 (wine + DXVK, morallo ddraw), GOG.
 
-## ddraw_effects.dll  (md5 40a68a77, 1696768 B)
-- **Fix:** NULL `ID3D11Texture2D::GetDesc` crash on the concourse↔3D mission
+## ddraw_effects.dll  (md5 56466d4c, 1697280 B)
+- **Fix 1:** NULL `ID3D11Texture2D::GetDesc` crash on the concourse↔3D mission
   transition (return-from-mission). The official zip ships `6c63eddc`, which crashes.
-- **Source:** a clean build of `morallo/xwa_ddraw_d3d11` **master** (`51e03ba`), which
-  already contains the fix — no local patch. Built via the fork's `build-ddraw.yml`.
-- Confirmed on GOG: enter + exit a mission with no crash, 2D correct.
+  Already fixed in morallo master (`51e03ba`) but absent from the released zip.
+- **Fix 2 (ours):** crash in `XwaD3dRendererHook.cpp::LoadCubeMap` when a cube face
+  fails to load — two inner `HRESULT res` declarations shadowed the function-scope
+  `res`, so `SUCCEEDED(res)` always saw the initial `S_OK` and the code dereferenced a
+  null `cubeFace`. (MSVC even eliminated the error branch as dead code.) Reachable on
+  Linux/wine, where `CreateWICTextureFromFile` can fail for faces that load on Windows:
+  XWA died with a null-page fault when mission cube maps loaded — e.g. returning from a
+  mission to the briefing room. Now the cube map is skipped and the failing file +
+  HRESULT are logged (`[DBG] [CUBE] COULD NOT LOAD CUBEFACE ...`, visible with
+  `WINEDEBUG=+debugstr`).
+- **Fix 3 (ours):** `LoadCubeMap` released the previous cube map only *after* decoding
+  the first new face, so a reload needed the old cube map (6 faces + mips, ~0.5 GB for
+  4096x4096 faces) and the new 64 MB face at once. In a 32-bit process that exhausted
+  the address space and every reload dropped its cube maps (E_OUTOFMEMORY). Releasing
+  before the face loop fixed it: verified 6/6 cube maps load with 0 failures and 0 wine
+  OOM allocations, where before 2 failed with three failed 49/64 MB allocations.
+- **Source:** `psoetens/xwa_ddraw_d3d11` branch `cubemap-fix` = morallo master
+  (`51e03ba`) + the LoadCubeMap patches (`508a76d`, `c51fb36`). Built via the fork's
+  `build-ddraw.yml`. NOTE: that workflow reports "failure" because the project has a
+  post-build step copying the DLL into the upstream author's local GOG folders; the
+  compile and link succeed and the artifact is good.
+- Cube maps now load correctly on Linux (the "WIC failure" was address-space
+  exhaustion, not a codec problem).
 
 sha256 of both is pinned in `SHA256SUMS.txt` (checked with `sha256sum -c`).
