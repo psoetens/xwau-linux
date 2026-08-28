@@ -12,7 +12,7 @@ drop the file here and add its line to `SHA256SUMS.txt`. **When upstream ships a
 and a new `XWAU2025_Linux.zip` carries it, delete that file + its SHA256SUMS line;
 the overlay for it becomes a no-op.**
 
-## hook_concourse.dll  (md5 028cec42, 474112 B)
+## hook_concourse.dll  (md5 6549e5d2, 474624 B)
 - **Fix:** HD concourse ultrawide (21:9) — the 2D layer was anchored to a 16:9 slab
   and clipped on the right on backbuffers wider than 16:9 (e.g. 3440×1440).
 - **Source:** `psoetens/xwa_hooks` branch `concourse-fix` = JeremyAnsel `master` + one
@@ -24,6 +24,11 @@ the overlay for it becomes a no-op.**
   it (`GetDesc`) → page fault at `hook_concourse+0x244ae` on the mission→concourse transition
   (backtrace-3/-6). Now: failures are logged (`[CONCOURSE] CreateTexture2D failed hr=…`), never
   cached, and the surface is skipped for that frame. Branch `concourse-null-bitmap`.
+- **Fix 3 (ours, `43311bc`):** large textures (>= 2M pixels) are created empty and uploaded in ~2 MB
+  row bands instead of with initial data. With initial data the D3D11 runtime stages the whole image
+  in one host allocation — 57 MB contiguous for the 4338x3299 HD concourse backdrop — which a
+  fragmented 32-bit address space cannot supply after a few missions (measured: 415 consecutive
+  creation failures in one session). After: 0 failures over 6 missions.
 
 ## ddraw_effects.dll  (md5 4c773e60, 1698304 B)
 - **Fix 1:** NULL `ID3D11Texture2D::GetDesc` crash on the concourse↔3D mission

@@ -86,3 +86,33 @@ blocks released at transitions, the first thing to die is now the game's own lar
 not reachable from our side without changing game memory behaviour (e.g. keeping the game's per-mission
 arenas allocated across missions, or a lower-resolution asset preset). Practical guidance for players:
 the install is stable for several sorties; restart the game every few missions on long sessions.
+
+## Allocator-eye measurements (VirtualQuery snapshots from inside the process, runs 5–8)
+`/proc` could not tell wine placeholders (free) from app `MEM_RESERVE` (taken). A debug facility in our
+ddraw (`VaSnapshot.cpp`, off unless `va_snapshots/enable` exists) now walks `VirtualQuery` over the 4 GB
+before/after every concourse↔flight transition, at mission-load start and every 10 s; `vachart.py`
+renders a timeline (`va-timeline-run{5,6,8}.png`, tables `va-table-run*.txt`).
+
+**What the space really does (run 5, first mission):** 10 s into the load, `MEM_FREE` fell 1818 → 516 MB
+and `MEM_RESERVE` rose 426 → 1265 MB: **17 new blocks, each ~5 MB committed rw + 33–50 MB reserved**,
+spread ~64 MB apart across the upper 2 GB — the fingerprint of a .NET GC creating segments for the
+skins pipeline's large arrays (8-way PLINQ decode of full-size images in `hook_32bpp_net.UpdateSkins`).
+The run died with the GC's own OOM (*"Insufficient memory to continue"*) — no cap set. The timeline
+shows these reservations **persist across mission cycles**, slicing the former 2 GB run into permanent
+slots; everything afterwards must fit between them. So the "1.4 GB free" from `/proc` was mostly these
+reservations: **not free**. The kernel allocator was never at fault.
+
+**Interventions, one at a time:**
+| run | change | missions survived | concourse `CreateTexture2D failed` | min largest free run |
+|---|---|---|---|---|
+| 5 | baseline (fixes 1–2, ddraw 4–5) | 1 (GC OOM) | 175 | 87 MB |
+| 6 | `DOTNET_PROCESSOR_COUNT=2` (PLINQ degree 8 → 2) | 7, no crash | **415** (one 57 MB backdrop, every frame) | 52 MB |
+| 7 | + `DOTNET_GCSegmentSize=16MB` | 0 — died in first load (151 MB alloc failed) | 0 | — |
+| 8 | run-6 env + **banded texture upload** in hook_concourse | 6, no crash | **0** | 100 MB |
+
+Findings: (1) limiting the .NET parallelism removes the GC OOM and roughly halves how many segments get
+planted; (2) the single remaining large contiguous demand in the concourse path was self-inflicted —
+`CreateTexture2D` with initial data stages the whole 57 MB image; uploading in 2 MB row bands needs no
+big hole at all; (3) shrinking GC segments is harmful; (4) ~850 MB of GC segment reservations still
+persist across cycles (next candidate: have the hook release them, e.g. a compacting collection after
+the skins are handed to the game, plus bounded parallelism upstream).
