@@ -1,6 +1,6 @@
 # 32-bit address-space pressure in XWAU-on-Linux — critical review with measurements (2026-08-28)
 
-Setup: GOG standalone, Kron4ek wine-11.11 new-WoW64, DXVK 2.7.1 (GE-Proton10-34), 8 cores,
+Tooling: `tools/memdiag/` (README there). Setup: GOG standalone, Kron4ek wine-11.11 new-WoW64, DXVK 2.7.1 (GE-Proton10-34), 8 cores,
 3440×1440. Sampled every 5 s from `/proc/<pid>/maps`+`smaps` below 4 GB: class breakdown
 (`memory-classes-run1.csv`), largest anon regions, and contiguous free runs counting **unmapped gaps
 and anonymous PROT_NONE placeholders as free** (`memory-freeruns-run3.log`).
