@@ -87,3 +87,34 @@ entering flight would be a worthwhile upstream improvement.
 - CI note: `build-ddraw.yml` reports "failure" because the vcxproj has a post-build step copying the DLL
   into the upstream author's local `C:\Program Files (x86)\GOG Galaxy\Games\...` folders; compile and
   link succeed and the artifact is valid.
+
+## Address-space measurements (2026-08-28) — why these crashes cluster
+
+Measured externally from `/proc/<pid>/maps`, summing mappings below 4 GB (the 32-bit game's usable
+space) while Peter played. Raw data: `reports/ddraw-va-usage.csv`.
+
+| moment | mapped / 4096 MB | largest free block | regions |
+|---|---|---|---|
+| fresh launch, concourse | 1758 (43%) | 2048 MB | 1368 |
+| mission-load ramp | 2099 → 2871 → 2981 | 834 MB | ~3878 |
+| **mission-load peak** | **3832 (94%)** | **112 MB** | 3336 |
+| settled, in mission | ~3100 | 289 MB | 3631 |
+| back at concourse after 3 cycles | 3370 (82%) | **112 MB** | 3642 |
+
+**This is a cache, not a leak** (Peter's reading, confirmed by the numbers): the retained footprint
+plateaus — +1340 MB after the first mission, ~0 after the second, +270 after the third, then stable.
+XWA deliberately keeps craft/texture assets loaded for reuse across missions.
+
+**Consequence:** steady state (~3.4 GB) + a mission-load transient (~+700 MB) does not fit the 32-bit
+4 GB ceiling with HD assets, so whichever allocation comes next fails. All three signatures we chased
+are that same event at different call sites:
+- `LoadCubeMap` → `CreateWICTextureFromFile` needs 64 MB contiguous → `E_OUTOFMEMORY` (0x8007000E).
+- `TextureSurface::Lock` → `reserve(w*h*bpp/8*2)` = 134 MB for a 4096² texture, larger than the 112 MB
+  largest free block → `std::bad_alloc` (backtrace-2.txt).
+- The original null-`cubeFace` page fault: the same failed load, mishandled.
+
+**Therefore** there is no leak to fix upstream. The available levers are: reduce the peak (done — the
+release-before-decode patch frees the old cube map first), degrade instead of crash (done — the
+null-safety patch), or reduce the steady state (config: a lower XWAU preset / fewer HD assets).
+Practical user workaround for repeated sorties: restart the game between missions to regain the full
+2 GB of contiguous headroom.
