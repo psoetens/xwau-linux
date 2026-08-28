@@ -372,7 +372,7 @@ def set_key(path, key, value, section=None):
 
 ddraw = find('ddraw.cfg')
 set_key(ddraw, 'HDConcourseEnabled', '1')        # force-shim ddraw renders it on wine-11
-set_key(ddraw, 'EnableSideProcess', '0')         # no sidecar on win64 (in-process)
+set_key(ddraw, 'EnableSideProcess', '1')         # side process: see the note below
 set_key(ddraw, 'TgSmushSwapchainPresentEnabled', '1')
 set_key(ddraw, 'TextFontFamily', 'DejaVu Sans')
 set_key(ddraw, 'Text2DRendererEnabled', '1')
@@ -380,8 +380,17 @@ set_key(ddraw, 'Radar2DRendererEnabled', '1')
 
 hooks = find('Hooks.ini')
 set_key(hooks, 'HDConcourseTextFont', 'Liberation Mono', section='hook_concourse')
-set_key(hooks, 'EnableSideProcess', '0', section='hook_concourse')
-set_key(hooks, 'EnableSideProcess', '0', section='hook_32bpp')  # in-process, full-res skins
+# Load resources from the SIDE PROCESS, matching XWAU's own shipped default
+# (Configurator/DefaultConfig/Hooks.ini ships these as 1; b893905 overrode them
+# to 0 on the theory that win64/WoW64 had removed the 32-bit memory problem).
+# It had not: new-WoW64 moves WINE's allocations above 4 GB, but the 32-bit game
+# still loads all its resources inside the low 4 GB. Measured 2026-08-28, same
+# soak harness and missions, only this flag differing -- largest CONTIGUOUS free
+# run at mission load 2/3/4:  1859/1896/1896 MB with it, vs 796/653/653 without,
+# and 250-740 MB less committed throughout. This is the single biggest lever on
+# XWA's address-space pressure -- bigger than all our hook/ddraw fixes combined.
+set_key(hooks, 'EnableSideProcess', '1', section='hook_concourse')
+set_key(hooks, 'EnableSideProcess', '1', section='hook_32bpp')
 if resolution:
     w, h = resolution.lower().split('x')
     # hook_resolution ships IsAutoResolutionEnabled=0, which makes it ignore the

@@ -50,6 +50,45 @@ backtrace-3 and -6: `hook_concourse` +0x244ae = `ID3D11Texture2D::GetDesc` on a 
 `DrawSurfaceDelegate` caches the null in `g_dataBitmaps`. Memory pressure is the trigger; the missing
 failure handling is the defect.
 
+## THE HEADLINE, ADDED 2026-08-28 (read this before the ranking below)
+
+**`EnableSideProcess = 1` beats every fix in this document, combined.**
+
+XWAU can load its resources in a SEPARATE PROCESS, out of the game's 32-bit address space.
+XWAU ships it enabled (`Configurator/DefaultConfig/Hooks.ini`). **We disabled it ourselves**
+in `b893905` ("win64: strip the win32 sidecar/downscale/VA machinery"), on the theory that
+the win64/new-WoW64 move had "removed the entire 32-bit workaround stack".
+
+That theory was wrong, and it is the same confusion that runs through the rest of this file:
+new-WoW64 moves **wine's** allocations above 4 GB; the 32-bit game still has 32-bit pointers
+and still loads every texture, skin and OPT inside the low 4 GB. Removing the side process
+put that load back into the space we then spent two months fighting over.
+
+Measured with `tools/soak` (same harness, same missions, only the flag differing), largest
+**contiguous** free run at each mission load:
+
+| mission load | side process ON | OFF | commit ON | commit OFF |
+|---|---|---|---|---|
+| 1 | 2048 MB | 2048 MB | 974 | 1398 |
+| 2 | **1859** | 796 | 1238 | 1977 |
+| 3 | **1896** | 653 | 1575 | 1818 |
+| 4 | **1896** | 653 | 1552 | 1857 |
+
+Without it the largest free run collapses by load 3 -- the fragmentation signature this whole
+document is about. With it, it holds near the top of the range and is stable. Raw data:
+`reports/soak-sideprocess-on/`.
+
+Enabled in `installer/common.sh` as of 2026-08-28.
+
+**Unverified:** visual correctness through the side process, behaviour past 4 loads, and the
+cost of cross-process marshalling. Note the XWAU launcher (`Alliance.EXE`) spawns the player
+processes regardless of this flag; it has a `&RunXwaSideProcesses` menu item.
+
+**What this does NOT change:** the fixes below are still correct and still worth upstreaming.
+An ignored `HRESULT` that caches a null pointer is a crash however much address space is free.
+They are the robustness backstop; the flag is the headline. The ranking below was written
+without knowledge of the flag and should be read in that light.
+
 ## Low-hanging fruit, ranked by evidence
 1. **Null-safety in the concourse hook** (above) — turns a hard crash into a skipped surface.
 2. **`TextureSurface::Lock` / `g_colorMapBuffer` demands**: 134 MB contiguous each for a 4096² texture;
