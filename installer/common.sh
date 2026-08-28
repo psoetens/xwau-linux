@@ -28,10 +28,14 @@ xwau_check_fonts() {
 
 # ---- candidate Steam roots (native + Flatpak + Snap), existing ones, deduped ----
 # Steam may be a native install, a Flatpak (com.valvesoftware.Steam), or a Snap —
-# each keeps an entirely separate root, so a host with Flatpak Steam has NO
-# ~/.local/share/Steam. Emit each existing root once (realpath-deduped so the
+# each keeps an entirely separate root, so a host with Flatpak Steam has NO real
+# ~/.local/share/Steam. Emit each REAL Steam root once (realpath-deduped so the
 # ~/.steam/root symlink doesn't double a native root), native first. Used by
 # xwau_locate_game, xwau_stage_leaf, and the Steam installer's STEAM_ROOT default.
+# A root only qualifies if it has steamapps/libraryfolders.vdf — mere directory
+# existence is NOT enough: our OWN standalone installer drops a GE-Proton donor in
+# ~/.local/share/Steam/compatibilitytools.d, creating a decoy dir on Flatpak/Snap
+# hosts that would otherwise shadow the real (Flatpak) root as STEAM_ROOT.
 xwau_steam_roots() {
     local d rp seen=""
     for d in "$HOME/.local/share/Steam" \
@@ -39,7 +43,7 @@ xwau_steam_roots() {
              "$HOME/.steam/steam" \
              "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam" \
              "$HOME/snap/steam/common/.local/share/Steam"; do
-        [ -d "$d" ] || continue
+        [ -f "$d/steamapps/libraryfolders.vdf" ] || continue
         rp="$(cd "$d" 2>/dev/null && pwd -P)" || rp="$d"
         case " $seen " in *" $rp "*) continue ;; esac
         seen="$seen $rp"
