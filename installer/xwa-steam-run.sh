@@ -41,6 +41,26 @@ if [ "${SOAK_WINE_TRACE:-0}" != "1" ]; then
     export WINEDEBUG="${WINEDEBUG:--all,+debugstr,err+all}"
 fi
 
+# ---- media trace ---------------------------------------------------------
+# For diagnosing the AAC failure under PROTON_USE_WOW64. Captures BOTH ends of
+# the conversion so we can see where codec_data is lost:
+#   qtdemux (GStreamer, mp4 demuxer)  -> does it emit codec_data at all?
+#   wine mfplat                       -> is MF_MT_USER_DATA on the media type?
+#   aacparse                          -> what caps does it finally receive?
+# Deliberately NOT +seh/+unwind: a faulting run with those on wrote an 18 GB log.
+# Arm with <gamedir>/soak/mftrace.
+for _a in "$@"; do
+    case "$_a" in
+        *[Aa][Ll][Ll][Ii][Aa][Nn][Cc][Ee].[Ee][Xx][Ee])
+            if [ -f "$(dirname "$_a")/soak/mftrace" ]; then
+                export PROTON_LOG=1
+                export WINEDEBUG="-all,+debugstr,err+all,+mfplat,+mfreadwrite,+quartz"
+                export GST_DEBUG="2,qtdemux:5,aacparse:6,decodebin:4"
+                echo "[xwa-steam-run] MEDIA TRACE armed" >&2
+            fi ;;
+    esac
+done
+
 # ---- new-WoW64 opt-out ---------------------------------------------------
 # PROTON_USE_WOW64=1 in the launch options runs the 32-bit game inside a 64-BIT
 # process. The standalone installer handles that by shipping a 64-bit codec
@@ -51,7 +71,23 @@ fi
 #
 # Steam worked for a long time before this flag was added, so default to NOT
 # using it. SOAK_USE_WOW64=1 puts it back for A/B testing.
-if [ "${SOAK_USE_WOW64:-0}" != "1" ]; then
+# Measured 2026-08-28: new-WoW64 is worth ~2.35 GB of the game's 4 GB (wine's own
+# 32-bit machinery reserves ~2400 MB inside it in OLD-WoW64, vs 56 MB in new).
+# So this mode is highly desirable -- it is off only because Proton's container
+# did not supply a working 64-bit codec stack for it. Re-enable for codec testing
+# with SOAK_USE_WOW64=1 or a <gamedir>/soak/use-wow64 marker file.
+_wow64=0
+[ "${SOAK_USE_WOW64:-0}" = "1" ] && _wow64=1
+for _a in "$@"; do
+    case "$_a" in
+        *[Aa][Ll][Ll][Ii][Aa][Nn][Cc][Ee].[Ee][Xx][Ee])
+            [ -f "$(dirname "$_a")/soak/use-wow64" ] && _wow64=1 ;;
+    esac
+done
+if [ "$_wow64" = "1" ]; then
+    export PROTON_USE_WOW64=1
+    echo "[xwa-steam-run] PROTON_USE_WOW64=1 (codec test)" >&2
+else
     unset PROTON_USE_WOW64
 fi
 
@@ -82,7 +118,12 @@ if [ "$_bypass" = "1" ]; then
     for _a in "$@"; do
         case "$(basename "$_a")" in
             [Aa][Ll][Ll][Ii][Aa][Nn][Cc][Ee].[Ee][Xx][Ee])
-                _args+=("$(dirname "$_a")/XWingAlliance.exe" "skipintro"); _swapped=1 ;;
+                # skipintro by default; <gamedir>/soak/with-intro keeps the movies
+                if [ -f "$(dirname "$_a")/soak/with-intro" ]; then
+                    _args+=("$(dirname "$_a")/XWingAlliance.exe"); _swapped=1
+                else
+                    _args+=("$(dirname "$_a")/XWingAlliance.exe" "skipintro"); _swapped=1
+                fi ;;
             *) _args+=("$_a") ;;
         esac
     done
@@ -91,6 +132,27 @@ if [ "$_bypass" = "1" ]; then
         set -- "${_args[@]}"
     fi
 fi
+
+# ---- native backtrace on SIGABRT ----------------------------------------
+# The media crash appears only as a glibc heap message + SIGABRT on a GStreamer
+# worker thread, which wine cannot dispatch ("Exception frame is not in stack
+# limits"), so no stack reaches the log. Preloading abrt_backtrace.so catches
+# the abort in-place. Arm with <gamedir>/soak/abrt-bt.
+for _a in "$@"; do
+    case "$_a" in
+        *[Aa][Ll][Ll][Ii][Aa][Nn][Cc][Ee].[Ee][Xx][Ee])
+            _d=$(dirname "$_a")
+            # LD_PRELOAD is SPACE-separated and the Steam game dir contains
+            # spaces ("Star Wars X-Wing Alliance"), so preloading from there
+            # silently does nothing. Use the space-free deployed copy, which the
+            # flatpak override already exposes to the container read-only.
+            _BT="$HOME/.local/share/xwau-linux/abrt_backtrace.so"
+            if [ -f "$_d/soak/abrt-bt" ] && [ -f "$_BT" ]; then
+                export LD_PRELOAD="$_BT${LD_PRELOAD:+:$LD_PRELOAD}"
+                echo "[xwa-steam-run] SIGABRT backtrace preload armed" >&2
+            fi ;;
+    esac
+done
 
 "$@"                 # run the real %command% (enters the Proton container)
 rc=$?

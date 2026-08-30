@@ -1,0 +1,6 @@
+0:00:00.053938257  2822 0x7f61f8185d60 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse0> Need codec_data for raw AAC
+0:00:00.053955350  2822 0x7f61f8185d60 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse0> Need codec_data for raw AAC
+0:00:07.683566214  2822 0x7f61ae0ba290 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse3> Need codec_data for raw AAC
+0:00:07.683583477  2822 0x7f61ae0ba290 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse3> Need codec_data for raw AAC
+free(): invalid size
+013c:err:seh:call_seh_handlers invalid frame 00000001000FF1C0 (0000000100102000-00000001001FFD20)

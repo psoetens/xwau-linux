@@ -80,6 +80,35 @@ document is about. With it, it holds near the top of the range and is stable. Ra
 
 Enabled in `installer/common.sh` as of 2026-08-28.
 
+### The other lever, measured the same day: WoW64 mode
+
+`EnableSideProcess` is not the only thing that moves memory out of the game's 4 GB. At the
+**first snapshot of a fresh process**, before anything loads:
+
+| | new-WoW64 (GOG) | old-WoW64 (Steam Proton, flag unset) |
+|---|---|---|
+| `reserve_MB` | **56** | **2400** |
+| `free_MB` | 3863 | 1520 |
+| `largest_free_MB` | 2048 | 1023 |
+
+In old-WoW64, wine's own 32-bit machinery sits *inside* the game's 4 GB and reserves ~2.35 GB
+of it before the game does anything. New-WoW64 moves that above 4 GB. On the old-WoW64 Steam
+run, `largest_free_MB` reached **22 MB** after a couple of mission cycles.
+
+So the full ranking of what relieves 32-bit pressure, all measured:
+
+| lever | effect |
+|---|---|
+| new-WoW64 build/mode | **~2.35 GB** of reservations move out of the 4 GB |
+| `EnableSideProcess=1` | **~1.2 GB** more *contiguous* free at mission load |
+| `WINEARCH=win64` prefix | ceiling 2 GB -> 4 GB |
+| the fixes below | remove self-inflicted contiguous demands; fix two crashes |
+
+New-WoW64's cost is that the game becomes a 64-bit process and needs a matching **64-bit**
+codec stack. The standalone path ships one; Proton's container did not cope (no audio,
+`aacparse` failure, glibc abort at the end of the intro movie), so it is off on Steam pending
+codec work — not because the mode is wrong.
+
 **Verified 2026-08-28:** rendering is correct through the side process -- concourse art and
 skins all render as expected (operator-confirmed over several missions).
 **Still unverified:** behaviour past 4 mission loads, and the cost of cross-process marshalling. Note the XWAU launcher (`Alliance.EXE`) spawns the player

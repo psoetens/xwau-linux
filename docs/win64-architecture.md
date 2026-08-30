@@ -12,7 +12,14 @@ The win64 architecture replaces the entire fragile 32-bit workaround stack the
 `main` (win32) branch carries. The 32-bit game runs under **WoW64 in a win64
 prefix**, the .NET hooks run **in-process** (no sidecar), full-res skins fit (no
 downscale), and **HD concourse + HD video both render**. There is no 2 GB VA
-ceiling and no mission-entry memory-pressure crash class.
+ceiling (the win64 prefix raises it to 4 GB).
+
+> **Superseded in part (2026-08):** this section originally also claimed "no
+> mission-entry memory-pressure crash class". That proved false — a 32-bit
+> address-space crash class returned in August and took a full investigation to
+> characterise (`reports/memory-pressure-review.md`). Raising the ceiling to
+> 4 GB helped; it did not remove the problem, because the game still has to find
+> **contiguous** space inside 4 GB.
 
 ## What's validated (wine-11.10)
 
@@ -21,30 +28,50 @@ ceiling and no mission-entry memory-pressure crash class.
 - **HD concourse** — renders via the force-shim ddraw (see below)
 - No sidecar process, no skins downscale, no VA crash
 - Runs on **either CLR runtime**: dotnet48 *or* wine-mono (see below)
-- WoW64 mode is **not** a factor — both old-WoW64 (multilib) and new-WOW64 builds
-  of wine-11 work (an earlier "needs new-WOW64" belief was a confound).
+- WoW64 mode is not a factor **FUNCTIONALLY** — both old-WoW64 (multilib) and
+  new-WOW64 builds of wine-11 run the game. It is a very large factor for
+  **MEMORY**; see the correction below before citing this line.
 
-  > **This finding was later contradicted and then re-confirmed. Read it.**
-  > `5829ec1` (2026-08-13) made the installer fetch `wine-<ver>-amd64-wow64`
-  > specifically, justified as *"32-bit game code runs in a 64-bit process -> no
-  > VA ceiling -> fixes the full-res concourse-skins OutOfMemory crash"*. **That
-  > justification is wrong** and revives exactly the confound this line records.
+  > **CORRECTION (2026-08-28, measured).** The line above is a *functional*
+  > finding — the game runs under either mode. It is **not** a memory finding,
+  > and it was wrongly cited as one (including by me, earlier today) to argue
+  > that new-WoW64 buys nothing. It buys a great deal.
   >
-  > New-WoW64 moves **wine's own** allocations above 4 GB. It does **not** widen
-  > the game: a 32-bit PE has 32-bit pointers and still loads every texture, skin
-  > and OPT inside the low 4 GB. The real ceiling change was **win32 prefix (2 GB)
-  > -> win64 prefix (4 GB)**, which is what this document means by "no 2 GB VA
-  > ceiling" — and that comes from `WINEARCH=win64`, not from the wine build mode.
+  > Measured with `tools/soak` + VaSnapshot, at the **first snapshot of a fresh
+  > process**, before anything is loaded:
   >
-  > The cost of re-adopting the belief: `PROTON_USE_WOW64=1` was set on Steam on
-  > the same reasoning and never tested. It runs the game in a 64-bit process
-  > without the matching 64-bit codec stack, which on 2026-08-28 produced no audio
-  > at all, a gstreamer `aacparse` failure, and a glibc abort when the intro movie
-  > ended. Fixed in `7dd3ef5`; the standalone path keeps the amd64-wow64 build,
-  > which is harmless but is **not** why anything works.
+  > | | new-WoW64 (GOG, Kron4ek amd64-wow64) | old-WoW64 (Steam Proton, `PROTON_USE_WOW64` unset) |
+  > |---|---|---|
+  > | `reserve_MB` | **56** | **2400** |
+  > | `free_MB` | 3863 | 1520 |
+  > | `largest_free_MB` | 2048 | 1023 |
   >
-  > What actually relieved the 32-bit pressure was `EnableSideProcess=1`
-  > (`8670ff4`) — see `reports/memory-pressure-review.md`.
+  > In **old**-WoW64 wine's own 32-bit machinery lives *inside* the game's 4 GB
+  > and reserves ~2.35 GB of it at startup. In **new**-WoW64 that moves above
+  > 4 GB. On the Steam run above, `largest_free_MB` fell to **22 MB** after a
+  > couple of mission cycles — the game was still running, but only just.
+  >
+  > So `5829ec1`'s conclusion (fetch the amd64-wow64 build) was **right**; only
+  > its stated mechanism was wrong. It is not that "32-bit code runs in a 64-bit
+  > process" widens the game — a 32-bit PE still has 32-bit pointers and still
+  > loads every texture inside the low 4 GB. It is that **wine's own allocations
+  > get out of the way**.
+  >
+  > What each lever is actually worth, measured:
+  >
+  > | lever | effect |
+  > |---|---|
+  > | `WINEARCH=win64` prefix | ceiling 2 GB -> 4 GB |
+  > | **new-WoW64 build/mode** | **~2.35 GB of reservations move out of the 4 GB** |
+  > | `EnableSideProcess=1` | ~1.2 GB more *contiguous* free at mission load |
+  > | our hook/ddraw patches | remove self-inflicted contiguous demands; fix 2 crashes |
+  >
+  > The one real cost of new-WoW64: the game becomes a 64-bit process and needs a
+  > matching **64-bit** codec stack. The standalone path supplies one (GE's
+  > x86_64 gstreamer + a game-local 64-bit libvpx). Proton's container did not
+  > cope on 2026-08-28 — no audio, `aacparse` failure, glibc abort at the end of
+  > the intro movie — so `PROTON_USE_WOW64=1` is disabled on Steam (`7dd3ef5`)
+  > **pending codec work**, not because the mode is wrong.
 
 ## Wine floor: wine-11
 
