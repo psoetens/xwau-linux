@@ -15,6 +15,25 @@ On a 21:9 display (3440×1440), in the concourse / mission-briefing screens:
   16:9 aspect and **left-anchored**, independent of the (wider) backbuffer.
 - No `xwa_ddraw` config affects it (`PreserveAspectRatio`, `hook_resolution`).
 
+## Runtime confirmation (2026-08-13, clean A/B)
+Same install / launch, **only the backbuffer width changed** (`wine explorer /desktop=XWA,WxH`):
+- **2560×1440 (16:9):** HD concourse is pixel-perfect, full-frame (`reports` screenshot `concourse-2560-vd.png`).
+- **3440×1440 (21:9):** the briefing frame, red tactical grid, and text box each land on a **different X
+  origin** — multiple anchors, not one uniform left slab (`concourse-3440-vd.png`).
+Everything else held identical (binaries, wine, ddraw, hooks, config, compositor, GPU) ⇒ trigger is
+**purely `dc.Width` > the art's 16:9 width**. Also version-independent: managed-IL and NativeAOT builds
+behave identically; the centering code is unchanged since the 2024 HD-concourse commit.
+
+> **Fix caveat 1:** do NOT fix by forcing `IsBackgroundWide()`→true — the "wide" path scales X by
+> `dc.Width/dc.DisplayWidth` (≈5.375× at 3440 vs the height path's 3.0×) → anamorphic **stretch**, not
+> letterbox. The centered/letterboxed fix is to add the `backgroundOffsetX`-style centering to the
+> non-wide **draw** branches (see §Proposed fix).
+>
+> **Fix caveat 2 — DRAW-only, leave the hit-test alone:** field-tested on the broken 21:9 layout, the
+> **mouse hit-test is already correct** (controls are clickable in the dark band; only the cursor isn't
+> *drawn*). So the click rects (`FrontResIconRectHook`, etc.) must stay **as-is** — the draw is what's
+> mis-anchored and must move onto the (correct) hit-test positions. Do not offset the hit rects.
+
 ## It is NOT in the ddraw shim
 Traced `morallo/xwa_ddraw_d3d11` (commit `51e03ba`). In the non-VR HD-concourse
 path, `PrimarySurface::GetDC` hands the concourse renderer the **full** backbuffer:
@@ -31,7 +50,12 @@ ddraw provides the full width; the cap is applied downstream by the concourse ho
 - The background draw itself has two branches (≈L913–925): the `isNewImage && !isSameAspectRatio` branch **centers** (`destinationX = (dc.Width - backgroundWidth)/2`), but the `else` branch left-anchors (`destinationX = MultiplyDiv(positionX, dc.Height, dc.DisplayHeight)`, `positionX==0` → 0).
 - There *is* a centering helper elsewhere (≈L1074:
   `destinationX += dc.Width/2 - MultiplyDiv(dc.DisplayWidth, dc.Height, dc.DisplayHeight)/2;`) that centers the height-scaled 1920-wide content — but it is not applied to the background/briefing/cursor path the ultrawide case hits.
-- The **cursor** is XWA's own `XwaDrawCursor` (0x0055B630, wrapped by `DrawCursor()` in `XwaConcourseHook.cpp`), mapped through the same left-anchored rect, so it's clamped identically.
+- The **cursor / UI hit-test** live in the *native* `hook_concourse/concourse.cpp`, not a
+  `XwaConcourseHook.cpp`: `DrawCursorMessageHook` (≈L4653) and `FrontResIconRectHook` (≈L4633). Both
+  branch on the .NET export `FrontResIsBackgroundWide()` (via `g_netFunctions`) and offset through
+  `MultiplyDivOffsetXWide` (≈L602) — so the **same** `IsBackgroundWide` flag drives .NET rendering AND
+  the native cursor/rects. `FrontResIconRectHook` (the clickable rect) applies **no** X offset at all,
+  so the hit-region can diverge from where the cursor is drawn.
 
 Net: on a backbuffer **wider than the art's aspect** and with `isBackgroundWide==false`,
 the 2D concourse (+ its cursor) lands in the left `backgroundWidth`-px slab, right = black.
