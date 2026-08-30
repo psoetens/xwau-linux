@@ -6,7 +6,8 @@
 # Steam Linux Runtime container: wine-11, DXVK, libvkd3d, gstreamer codecs, and
 # wine-mono. This installer only lays down the game files + config and tells you
 # how to point Steam at Proton. The 32-bit game runs under WoW64; hooks run
-# in-process (no sidecar); full-res skins; HD concourse + HD video.
+# with their resources loaded from the XWAU side processes (EnableSideProcess=1);
+# full-res skins; HD concourse + HD video.
 #
 # Download the XWAU 2025 zips yourself from https://www.xwaupgrade.com/ :
 #   XWAU2025_Full_1.0.0.zip and XWAU2025_UPD_1.1.0.zip
@@ -293,6 +294,7 @@ echo "    proton prefix: $PFX"
 xwau_vanilla_backup "$GAME"
 
 # ---------------------------------------------------------------- step 6: XWAU payloads
+xwau_protect_root_pilots "$GAME"   # XWAU migrates root *.plt into UserData/ -- never clobber the live pilot
 [ "$SKIP_XWAU" = 1 ] || xwau_payload_replay "$SCRIPT_DIR" "$GAME" \
     "$USERPROFILE" "$WORK" "$XWAU_FULL" "$XWAU_UPD" "$RATIO" "$PRESET"
 

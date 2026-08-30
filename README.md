@@ -157,6 +157,11 @@ made at first run (kept alongside the game dir as `<game-dir>.vanilla`):
   (`UserData/XWAU/Pilot/`) and config files (`config.cfg`, effect/cockpit `.cfg`s,
   etc.) across the restore. Only `Hooks.ini` is regenerated (it's mod-managed;
   your resolution/preset choices come back from the recorded install options).
+- **Pilot collisions are handled.** XWAU's own installer moves pilots from the
+  game root into `UserData/XWAU/Pilot/`, and a same-named root pilot would
+  otherwise overwrite the one you actually fly. The installer now compares the
+  two before every install and keeps both: the older one is set aside as
+  `<name>.plt.root-bak` (or `.userdata-bak`) and the newer one stays live.
 - Note: a pilot kept after `--remove` stays in the XWAU location
   (`UserData/XWAU/Pilot/`). The pilot *format* is identical to the original
   game, but a pure-vanilla X-Wing Alliance looks for pilots in the game root —

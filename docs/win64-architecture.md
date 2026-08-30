@@ -7,6 +7,15 @@
 > "in-process .NET hooks / CLR-hosting" discussion below is historical; the
 > current installer applies the official `XWAU2025_Linux.zip` and installs no
 > wine-mono/dotnet48. The WoW64 + DXVK/vkd3d + gstreamer-codec parts still apply.
+>
+> **Side processes are BACK ON (v0.6, measured 2026-08-28).** Every "no sidecar /
+> `EnableSideProcess=0`" claim below is **superseded**: the installer now writes
+> `EnableSideProcess=1` for ddraw and for `[hook_concourse]`/`[hook_32bpp]`, matching
+> XWAU's own shipped default. new-WoW64 moves *wine's* allocations above 4 GB, but the
+> 32-bit game still loads its resources in the low 4 GB. Same soak harness and missions,
+> only this flag differing: largest contiguous free run at mission load 2/3/4 was
+> 1859/1896/1896 MB with side processes vs 796/653/653 without — a bigger lever than all
+> our hook/ddraw fixes combined (`reports/memory-pressure-review.md`).
 
 The win64 architecture replaces the entire fragile 32-bit workaround stack the
 `main` (win32) branch carries. The 32-bit game runs under **WoW64 in a win64
@@ -23,10 +32,11 @@ ceiling (the win64 prefix raises it to 4 GB).
 
 ## What's validated (wine-11.10)
 
-- Game, briefings, **full-res skins** in-process (`EnableSideProcess=0`, no sidecar)
+- Game, briefings, **full-res skins** (validated 2026-06 with `EnableSideProcess=0`;
+  v0.6 ships `EnableSideProcess=1` — see the correction at the top)
 - **HD cutscene video** (TgSmush → Media Foundation → swapchain present, 30 fps)
 - **HD concourse** — renders via the force-shim ddraw (see below)
-- No sidecar process, no skins downscale, no VA crash
+- No skins downscale, no VA crash (the "no sidecar process" of 2026-06 is reversed in v0.6)
 - Runs on **either CLR runtime**: dotnet48 *or* wine-mono (see below)
 - WoW64 mode is not a factor **FUNCTIONALLY** — both old-WoW64 (multilib) and
   new-WOW64 builds of wine-11 run the game. It is a very large factor for
@@ -112,7 +122,7 @@ sees a foreign object. `HDConcourseEnabled=1` now works on wine-11.
 
 | win32 workaround | Why it existed | win64 |
 |---|---|---|
-| Sidecar `Xwa32bppPlayer32` (`[hook_32bpp] EnableSideProcess=1`) | keep ~340 MB OPT work out of the 2 GB space | **dropped** — in-process |
+| Sidecar `Xwa32bppPlayer32` (`[hook_32bpp] EnableSideProcess=1`) | keep ~340 MB OPT work out of the 2 GB space | **kept** — dropped in 2026-06, restored in v0.6 after measurement |
 | Skins downscale (`SkinsSizeThreshold`) | full-res OPTs didn't fit | **dropped** — full-res fits |
 | 32-bit wine prefix | belief that CLR-in-DllMain needed win32 | **dropped** — win64 prefix |
 | SSAO raytracing/HDR force-off, `Medium` preset clamp, `dxvk.maxFrameRate` cap | reduce 32-bit VA pressure | **dropped** — no VA ceiling (default preset raised to High) |

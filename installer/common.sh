@@ -320,10 +320,10 @@ xwau_install_binaries() {
         fi
     fi
     # hook_keyboard_bg.dll is intentionally NOT installed on win64 (the Esc focus-loss
-    # it fixed was the win32 sidecar window; no sidecar here — verified).
+    # it fixed was the win32 sidecar window; not reproducible here — verified).
 }
 
-# ---- config overlay (win64: HD concourse on, no sidecar, no VA workarounds) ----
+# ---- config overlay (win64: HD concourse on, side processes on, no VA workarounds) ----
 # xwau_config_overlay GAME RESOLUTION PACE
 xwau_config_overlay() {
     local game="$1" resolution="$2" pace="$3"
@@ -677,17 +677,62 @@ xwau_remove_gamefiles() {  # $1=game
     echo "    game dir restored to vanilla"
 }
 
+# ---- protect pilots from the XWAU root->UserData migration ------------------
+# XWAU 2025 moves pilots from the game ROOT into UserData/XWAU/Pilot/ during its
+# payload install. If a same-named pilot already lives there, the root copy WINS
+# and the UserData one is gone -- and the root copy is usually the stale one: our
+# vanilla restore puts the pre-mod root *.plt back (correct for vanilla play),
+# while UserData/ holds the pilot the user has actually been flying. Measured on
+# a real Steam reinstall 2026-08-30: an active pilot from 2026-08-29 was replaced
+# by its June root namesake. So before every payload replay, break the collision:
+# keep BOTH files, and make sure the migration cannot overwrite the newer one.
+xwau_protect_root_pilots() {  # $1=game
+    local game="$1" f base ud n=0
+    shopt -s nullglob nocaseglob
+    for f in "$game"/*.plt; do
+        base="$(basename "$f")"; ud="$game/UserData/XWAU/Pilot/$base"
+        [ -f "$ud" ] || continue                 # no collision: migration is a plain move
+        cmp -s "$f" "$ud" && continue            # same bytes: migration is a no-op
+        if [ "$f" -nt "$ud" ]; then              # root is NEWER -> let it migrate, keep the other
+            cp -a "$ud" "$ud.userdata-bak"
+            echo "    kept the UserData copy of $base as $base.userdata-bak (root pilot is newer)"
+        else                                     # root is STALE -> hide it from the migration
+            mv "$f" "$f.root-bak"
+            echo "    kept the stale root $base as $base.root-bak (UserData pilot is newer)"
+        fi
+        n=$((n+1))
+    done
+    shopt -u nullglob nocaseglob
+    [ "$n" = 0 ] || echo "    protected $n pilot(s) from the XWAU root->UserData migration"
+    return 0
+}
+
 # Record what was installed so --reinstall can replay it without re-passing the
 # big XWAU zips. Lives in the game dir (wiped by --remove; --reinstall reads it
 # into memory BEFORE removing). Args after $1 are key=value pairs.
 xwau_write_manifest() {  # $1=game  key=value...
     local game="$1"; shift
     python3 - "$game/.xwau-install.json" "$@" <<'PY'
-import sys, json
+import sys, json, os
 mf = sys.argv[1]
+# Paths the installer cannot re-derive: a resume run (--skip-xwau) passes no
+# --xwau-full/--xwau-upd, and writing those empty values over the recorded ones
+# left the next --reinstall dead ("XWAU Full zip not found: <unset>"). Carry the
+# previous value forward for these keys only -- every other option stays
+# last-run-wins, so dropping e.g. --resolution really does clear it.
+CARRY = ("xwau_full", "xwau_upd")
+old = {}
+if os.path.exists(mf):
+    try:
+        with open(mf) as f:
+            old = json.load(f)
+    except Exception:
+        old = {}
 d = {"schema": 1}
 for kv in sys.argv[2:]:
     k, _, v = kv.partition('=')
+    if not v and k in CARRY:
+        v = old.get(k, "")
     d[k] = v
 with open(mf, 'w') as f:
     json.dump(d, f, indent=2); f.write('\n')

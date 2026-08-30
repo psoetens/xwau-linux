@@ -3,8 +3,9 @@
 #
 # For users NOT going through Steam's Proton. Bundles its own wine-11 (Kron4ek)
 # and uses a GE-Proton as the DXVK + gstreamer-codec donor. The 32-bit game runs
-# under WoW64 in a win64 prefix; hooks run in-process (no sidecar); full-res
-# skins; HD concourse + HD video. The upstream XWAU binaries are now native
+# under WoW64 in a win64 prefix; the hooks load their resources from the XWAU
+# side processes (EnableSideProcess=1 — the biggest lever on the 32-bit address
+# space, measured 2026-08-28); full-res skins; HD concourse + HD video. The upstream XWAU binaries are now native
 # (NativeAOT, no .NET/mono runtime) — this installer applies the official
 # XWAU2025_Linux.zip by default; no wine-mono/dotnet48 is installed.
 #
@@ -280,6 +281,7 @@ else
 fi
 
 # ---------------------------------------------------------------- step 7: XWAU payloads
+xwau_protect_root_pilots "$GAME"   # XWAU migrates root *.plt into UserData/ -- never clobber the live pilot
 [ "$SKIP_XWAU" = 1 ] || xwau_payload_replay "$SCRIPT_DIR" "$GAME" \
     "$PREFIX/drive_c/users/$USER" "$WORK" "$XWAU_FULL" "$XWAU_UPD" "$RATIO" "$PRESET"
 
@@ -320,7 +322,7 @@ xwau_stage_leaf elf64 "$LIB64" "libbz2.so.1.0" "$RELEASE_TAG" \
     libbz2.so.1 libbz2.so.1.0.8 libbz2.so.1.0.6 libbz2.so.1.0.4 || true
 
 # ---------------------------------------------------------------- step 10: launcher
-log "Installing launcher (win64 standalone; no sidecar)"
+log "Installing launcher (win64 standalone)"
 LAUNCHER="$GAME/xwa-linux-launch.sh"
 cat > "$LAUNCHER" <<LAUNCHEOF
 #!/bin/bash
