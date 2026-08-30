@@ -6,19 +6,15 @@ Linux/wine: HD concourse with crisp text, 30fps HD cutscenes, briefings,
 missions and the simulator. Works with both the **GOG** and **Steam**
 versions of the game.
 
-This repository hosts the Linux-specific pieces and a one-script installer.
-The substantive fixes live as pull requests against the XWAU code
-repositories, designed so that the **stock Windows builds are
-byte-for-byte unaffected** — Linux behavior comes from runtime wine
-detection and config keys whose defaults preserve stock behavior:
-
-| Where | What |
-|---|---|
-| [Prof-Butts/xwa_ddraw_d3d11#125](https://github.com/Prof-Butts/xwa_ddraw_d3d11/pull/125) | portability fixes (enables non-MSVC builds) |
-| [Prof-Butts/xwa_ddraw_d3d11#126](https://github.com/Prof-Butts/xwa_ddraw_d3d11/pull/126) | WineD2DEffectShim: HD concourse + swapchain movie present under wine |
-| [JeremyAnsel/xwa_TgSmush#4](https://github.com/JeremyAnsel/xwa_TgSmush/pull/4) | bugfixes + configurable backends + MF D3D-present mode |
-| [JeremyAnsel/xwa_hooks#20](https://github.com/JeremyAnsel/xwa_hooks/issues/20) | findings + out-of-process hooks discussion |
-| WineHQ (pending) | d2d1: custom effects render nothing — report + proposed patches |
+This repository hosts the Linux-specific pieces and a one-script installer. Since
+v0.6.0 most of the heavy lifting is upstream: XWAU ships **native** binaries and the
+XWAU team publishes an official Linux patch (`XWAU2025_Linux.zip`), which the
+installers apply by default. What is still ours is the automation, the wine/Proton
+setup, and a few fixes that have no upstream release yet — bundled in
+`installer/payload/` and overlaid on top of the official binaries (see
+[installer/payload/README.md](installer/payload/README.md)). Every patch is written
+so the **stock Windows builds are byte-for-byte unaffected**: Linux behavior comes
+from runtime wine detection and config keys whose defaults preserve stock behavior.
 
 ## Which installer do I use?
 
@@ -26,8 +22,9 @@ Two installers — **pick the one for where you own the game:**
 
 - **Steam → `install-xwau-steam.sh`** . Uses
   Steam's **Proton** (≥ wine-11: "Proton Hotfix" / "Experimental" / "Proton 11"),
-  which already provides wine-11 + DXVK + libvkd3d + gstreamer codecs +
-  wine-mono in its Steam Linux Runtime container. The script lays down the
+  which already provides wine-11 + DXVK + libvkd3d + gstreamer codecs in its
+  Steam Linux Runtime container (its wine-mono is no longer used — XWAU is
+  native now). The script lays down the
   game files + config and **auto-configures Steam** (sets the Proton compat
   tool + Launch Options for you — **Steam must be closed**; if it's running it
   tells you to re-run with `--steam-config-only`). No bundled wine. (Be
@@ -55,17 +52,6 @@ a small tree of scripts, not a single file, so download the whole thing):
 ```bash
 curl -fL https://github.com/psoetens/xwau-linux/archive/refs/tags/v0.6.0.tar.gz | tar xz
 cd xwau-linux-0.6.0
-```
-
-That tag's scripts are pinned to download the matching prebuilt binaries, so the
-two always stay in sync. For a different version, swap `v0.6.0` for any tag on
-the [Releases](https://github.com/psoetens/xwau-linux/releases) page.
-
-If you *do* have `git` (e.g. to contribute or track `main`):
-
-```bash
-git clone https://github.com/psoetens/xwau-linux.git
-cd xwau-linux
 ```
 
 ## GOG users: installation instructions
