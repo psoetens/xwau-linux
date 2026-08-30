@@ -26,19 +26,44 @@ xwau_check_fonts() {
     fi
 }
 
+# ---- candidate Steam roots (native + Flatpak + Snap), existing ones, deduped ----
+# Steam may be a native install, a Flatpak (com.valvesoftware.Steam), or a Snap —
+# each keeps an entirely separate root, so a host with Flatpak Steam has NO real
+# ~/.local/share/Steam. Emit each REAL Steam root once (realpath-deduped so the
+# ~/.steam/root symlink doesn't double a native root), native first. Used by
+# xwau_locate_game, xwau_stage_leaf, and the Steam installer's STEAM_ROOT default.
+# A root only qualifies if it has steamapps/libraryfolders.vdf — mere directory
+# existence is NOT enough: our OWN standalone installer drops a GE-Proton donor in
+# ~/.local/share/Steam/compatibilitytools.d, creating a decoy dir on Flatpak/Snap
+# hosts that would otherwise shadow the real (Flatpak) root as STEAM_ROOT.
+xwau_steam_roots() {
+    local d rp seen=""
+    for d in "$HOME/.local/share/Steam" \
+             "$HOME/.steam/root" \
+             "$HOME/.steam/steam" \
+             "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam" \
+             "$HOME/snap/steam/common/.local/share/Steam"; do
+        [ -f "$d/steamapps/libraryfolders.vdf" ] || continue
+        rp="$(cd "$d" 2>/dev/null && pwd -P)" || rp="$d"
+        case " $seen " in *" $rp "*) continue ;; esac
+        seen="$seen $rp"
+        echo "$rp"
+    done
+}
+
 # ---- locate the Steam X-Wing Alliance dir (echoes the path) ----
 xwau_locate_game() {
-    local game=""
-    for vdf in "$HOME/.steam/root/steamapps/libraryfolders.vdf" \
-               "$HOME/.local/share/Steam/steamapps/libraryfolders.vdf"; do
+    local root vdf lib cand
+    while IFS= read -r root; do
+        vdf="$root/steamapps/libraryfolders.vdf"
         [ -f "$vdf" ] || continue
         while IFS= read -r lib; do
-            local cand="$lib/steamapps/common/Star Wars X-Wing Alliance"
+            cand="$lib/steamapps/common/Star Wars X-Wing Alliance"
             if [ -f "$cand/xwingalliance.exe" ] || [ -f "$cand/XWINGALLIANCE.EXE" ]; then
                 echo "$cand"; return 0
             fi
         done < <(/usr/bin/grep -oP '"path"\s+"\K[^"]+' "$vdf")
-    done
+    done < <(xwau_steam_roots)
     return 1
 }
 
@@ -152,7 +177,79 @@ xwau_payload_replay() {
     fi
 }
 
-# ---- win64 binary overlay (force-shim ddraw, native hook_patcher, CLR-hosting shims) ----
+# ---- official upstream Linux binary patch (the DEFAULT source) ----
+# The XWAU team publishes native (NativeAOT, no .NET/mono) Linux binaries as
+# XWAU2025_Linux.zip; extracting it over the installed mod is the supported path.
+# We pin the release + sha256 so installs are reproducible.
+XWAU_LINUX_URL="https://github.com/morallo/xwa_ddraw_d3d11/releases/download/20260808_linux/XWAU2025_Linux.zip"
+XWAU_LINUX_SHA256="6054fc65915ce0145b7ae44d8154f5bd0fa26b6da08cadde4f4735673c3b5ba6"
+
+# xwau_install_official_linux GAME WORK
+# Download (cached, checksum-verified) + extract XWAU2025_Linux.zip over the game
+# dir, then remove Windows-cased duplicates so only the Linux-zip copies remain
+# (Linux is case-sensitive; the mod ships e.g. TGSMUSH.dll while the zip ships
+# TGSMUSH.DLL — both would otherwise coexist and the wrong one could load).
+xwau_install_official_linux() {
+    local game="$1" work="${2:-$HOME/.cache/xwau-linux-install}"
+    local zip="$work/XWAU2025_Linux.zip"
+    mkdir -p "$work"
+    if [ -f "$zip" ] && [ "$(sha256sum "$zip" | awk '{print $1}')" = "$XWAU_LINUX_SHA256" ]; then
+        log "Using cached official XWAU2025_Linux.zip"
+    else
+        log "Downloading official XWAU2025_Linux.zip (native XWAU binaries)"
+        curl -fL -o "$zip" "$XWAU_LINUX_URL" || { rm -f "$zip"; die "download failed: $XWAU_LINUX_URL"; }
+        [ "$(sha256sum "$zip" | awk '{print $1}')" = "$XWAU_LINUX_SHA256" ] \
+            || { rm -f "$zip"; die "XWAU2025_Linux.zip checksum mismatch (expected $XWAU_LINUX_SHA256)"; }
+    fi
+    log "Applying official Linux binaries over the game dir"
+    # Extract to a staging dir first so we can enumerate the exact names it ships.
+    local stage; stage="$(mktemp -d)"
+    unzip -oq "$zip" -d "$stage" || { rm -rf "$stage"; die "failed to extract XWAU2025_Linux.zip"; }
+    # For every file the zip provides, drop any same-name-different-case sibling in
+    # the target dir BEFORE copying, so the Linux copy is the only one present.
+    ( cd "$stage" && find . -type f -printf '%P\n' ) | while IFS= read -r rel; do
+        local dir base tgtdir keep
+        dir="$(dirname "$rel")"; base="$(basename "$rel")"
+        tgtdir="$game/$dir"; mkdir -p "$tgtdir"
+        # remove case-variant duplicates (but not the exact target name)
+        find "$tgtdir" -maxdepth 1 -iname "$base" ! -name "$base" -type f -delete 2>/dev/null || true
+        cp -f "$stage/$rel" "$tgtdir/$base"
+    done
+    rm -rf "$stage"
+    echo "    installed official XWAU2025_Linux.zip binaries"
+}
+
+# ---- bundled payload overlays — OUR fixes over the upstream binaries ----
+# Both binary sources (official XWAU2025_Linux.zip and our --our-binaries release)
+# ship stock upstream binaries that have Linux/ultrawide bugs we've since fixed:
+#   hook_concourse.dll  — HD concourse 2D anchored to a 16:9 slab / clipped past 16:9
+#                         (e.g. 3440×1440); fixed in xwa_hook_concourse ImageEffect.
+#   ddraw_effects.dll   — NULL ID3D11Texture2D::GetDesc crash on the concourse↔3D
+#                         transition; fixed by a build of morallo master.
+# Overlay every file in installer/payload/ over whatever the binary step laid down,
+# backing up the upstream one as *.xwau-orig (once). Each file is sha256-pinned via
+# installer/payload/SHA256SUMS.txt so a bad bundled file fails loudly. See
+# installer/payload/README.md; drop a file here once upstream ships its fix.
+# xwau_install_payload_overlays GAME SCRIPT_DIR
+xwau_install_payload_overlays() {
+    local game="$1" script_dir="$2"
+    local pay="$script_dir/installer/payload" sums="$script_dir/installer/payload/SHA256SUMS.txt"
+    [ -f "$sums" ] || die "payload manifest missing: $sums"
+    ( cd "$pay" && sha256sum -c SHA256SUMS.txt ) >/dev/null \
+        || die "bundled payload checksum mismatch (see $sums)"
+    log "Overlaying bundled fixes over upstream binaries"
+    local f tgt
+    while read -r _sha f; do
+        [ -n "$f" ] || continue
+        [ -f "$pay/$f" ] || die "payload file listed in SHA256SUMS.txt but missing: $pay/$f"
+        tgt="$(find "$game" -maxdepth 1 -iname "$f" | head -1)"; tgt="${tgt:-$game/$f}"
+        [ -f "$tgt" ] && [ ! -f "$tgt.xwau-orig" ] && cp "$tgt" "$tgt.xwau-orig"
+        cp -f "$pay/$f" "$tgt"
+        echo "    installed $f (bundled fix)"
+    done < "$sums"
+}
+
+# ---- win64 binary overlay — OUR built binaries (--our-binaries / --bin-dir fallback) ----
 # xwau_install_binaries GAME BIN_DIR RELEASE_TAG WORK
 # If BIN_DIR is empty, downloads the binaries from the GitHub release RELEASE_TAG
 # (checksum-verified) into WORK; BIN_DIR is the developer override for local builds.
@@ -223,10 +320,10 @@ xwau_install_binaries() {
         fi
     fi
     # hook_keyboard_bg.dll is intentionally NOT installed on win64 (the Esc focus-loss
-    # it fixed was the win32 sidecar window; no sidecar here — verified).
+    # it fixed was the win32 sidecar window; not reproducible here — verified).
 }
 
-# ---- config overlay (win64: HD concourse on, no sidecar, no VA workarounds) ----
+# ---- config overlay (win64: HD concourse on, side processes on, no VA workarounds) ----
 # xwau_config_overlay GAME RESOLUTION PACE
 xwau_config_overlay() {
     local game="$1" resolution="$2" pace="$3"
@@ -275,7 +372,7 @@ def set_key(path, key, value, section=None):
 
 ddraw = find('ddraw.cfg')
 set_key(ddraw, 'HDConcourseEnabled', '1')        # force-shim ddraw renders it on wine-11
-set_key(ddraw, 'EnableSideProcess', '0')         # no sidecar on win64 (in-process)
+set_key(ddraw, 'EnableSideProcess', '1')         # side process: see the note below
 set_key(ddraw, 'TgSmushSwapchainPresentEnabled', '1')
 set_key(ddraw, 'TextFontFamily', 'DejaVu Sans')
 set_key(ddraw, 'Text2DRendererEnabled', '1')
@@ -283,10 +380,25 @@ set_key(ddraw, 'Radar2DRendererEnabled', '1')
 
 hooks = find('Hooks.ini')
 set_key(hooks, 'HDConcourseTextFont', 'Liberation Mono', section='hook_concourse')
-set_key(hooks, 'EnableSideProcess', '0', section='hook_concourse')
-set_key(hooks, 'EnableSideProcess', '0', section='hook_32bpp')  # in-process, full-res skins
+# Load resources from the SIDE PROCESS, matching XWAU's own shipped default
+# (Configurator/DefaultConfig/Hooks.ini ships these as 1; b893905 overrode them
+# to 0 on the theory that win64/WoW64 had removed the 32-bit memory problem).
+# It had not: new-WoW64 moves WINE's allocations above 4 GB, but the 32-bit game
+# still loads all its resources inside the low 4 GB. Measured 2026-08-28, same
+# soak harness and missions, only this flag differing -- largest CONTIGUOUS free
+# run at mission load 2/3/4:  1859/1896/1896 MB with it, vs 796/653/653 without,
+# and 250-740 MB less committed throughout. This is the single biggest lever on
+# XWA's address-space pressure -- bigger than all our hook/ddraw fixes combined.
+set_key(hooks, 'EnableSideProcess', '1', section='hook_concourse')
+set_key(hooks, 'EnableSideProcess', '1', section='hook_32bpp')
 if resolution:
     w, h = resolution.lower().split('x')
+    # hook_resolution ships IsAutoResolutionEnabled=0, which makes it ignore the
+    # Width/Height keys entirely (the "half-size menu" fix was a no-op without
+    # this). Enabling it makes the hook honour our resolution. NB: it still won't
+    # resize the ddraw swapchain (that's desktop-driven) — it fixes the 2D menu
+    # layout that reads the hook_resolution size.
+    set_key(hooks, 'IsAutoResolutionEnabled', '1', section='hook_resolution')
     set_key(hooks, 'ResolutionWidth', w, section='hook_resolution')
     set_key(hooks, 'ResolutionHeight', h, section='hook_resolution')
 
@@ -308,16 +420,19 @@ set_key(tgs, 'MFSoftwarePresent', '1')
 PYCFG
 }
 
-# ---- 32-bit codec deps for HD cutscenes --------------------------------------
-# GE's 32-bit gstreamer cutscene plugins (libgstlibav/isomp4/videoparsersbad ->
-# ffmpeg) need a slice of the host's 32-bit userland that GE does NOT ship. Two
-# of those deps are "soname traps" we stage ourselves (see xwau_stage_leaf); the
-# rest MUST come from the host's multilib packages — notably the GPU/display libs
-# (libva/libvdpau/libdrm/libX11...) which have to match the running driver and so
-# can't be bundled. This by-name list is coupled to the pinned GE-Proton version
-# (GE-Proton10-34); if GE_NAME is bumped, re-derive it with:
-#   LD_LIBRARY_PATH=$GE/lib/i386-linux-gnu ldd $GE/lib/i386-linux-gnu/gstreamer-1.0/libgstlibav.so
-# (glibc base libc/libm/ld-linux are omitted: if any i386 lib resolves, they do).
+# ---- 64-bit codec deps for HD cutscenes --------------------------------------
+# Under new-WoW64 the game is a 64-bit process, so GE's 64-bit gstreamer cutscene
+# plugins (libgstlibav/isomp4/videoparsersbad -> ffmpeg) load and need a slice of
+# the host's 64-bit userland that GE does NOT ship. Two of those deps are "soname
+# traps" we stage ourselves (see xwau_stage_leaf); the rest MUST come from the
+# host — notably the GPU/display libs (libva/libvdpau/libdrm/libX11...) which have
+# to match the running driver and so can't be bundled. These are the host's
+# NATIVE 64-bit libs, so on any desktop they are already present (no multilib
+# needed — that 32-bit burden is gone with new-WoW64). This by-name list is
+# coupled to the pinned GE-Proton version (GE-Proton10-34); if GE_NAME is bumped,
+# re-derive it with:
+#   LD_LIBRARY_PATH=$GE/lib/x86_64-linux-gnu ldd $GE/lib/x86_64-linux-gnu/gstreamer-1.0/libgstlibav.so
+# (glibc base libc/libm/ld-linux are omitted: if any x86-64 lib resolves, they do).
 XWAU_CODEC_SONAMES="libglib-2.0.so.0 libgobject-2.0.so.0 libgmodule-2.0.so.0 \
 libz.so.1 libffi.so.8 libpcre2-8.so.0 libatomic.so.1 \
 libva.so.2 libva-drm.so.2 libva-x11.so.2 libvdpau.so.1 libdrm.so.2 \
@@ -326,15 +441,19 @@ libXext.so.6 libXfixes.so.3 libXau.so.6 libXdmcp.so.6"
 
 # true if the given file is a 32-bit ELF (EI_CLASS byte at offset 4 == 1).
 _xwau_is_elf32() { [ "$(od -An -t u1 -j4 -N1 "$1" 2>/dev/null | tr -d ' ')" = 1 ]; }
+# true if the given file is a 64-bit ELF (EI_CLASS byte at offset 4 == 2).
+_xwau_is_elf64() { [ "$(od -An -t u1 -j4 -N1 "$1" 2>/dev/null | tr -d ' ')" = 2 ]; }
 
-# true if a 32-bit build of $1 (soname) is in the loader cache. The i386 entries
-# carry an arch tag of "(libc6)" while 64-bit ones read "(libc6,x86-64)"; filter
-# out x86-64/x32 so only the 32-bit variants count. Works on Debian and Fedora.
-_xwau_have32() {  # $1 = soname   (reads cached $_XWAU_LDC)
-    printf '%s\n' "$_XWAU_LDC" | grep -F "$1 (" | grep -Ev 'x86-64|x32' | grep -q .
+# true if a 64-bit build of $1 (soname) is in the loader cache. The x86-64 entries
+# carry an arch tag of "(libc6,x86-64)" while i386 ones read "(libc6)"; keep only
+# the x86-64 variants. Works on Debian and Fedora.
+_xwau_have64() {  # $1 = soname   (reads cached $_XWAU_LDC)
+    printf '%s\n' "$_XWAU_LDC" | grep -F "$1 (" | grep -F 'x86-64' | grep -q .
 }
 
-# Print a copy-pasteable, per-distro "install the 32-bit codec libs" command.
+# Print a copy-pasteable, per-distro "install the 64-bit codec libs" command.
+# These are native 64-bit libs (no multilib), so they are almost always already
+# present on a desktop — this hint is only for a minimal/headless host missing one.
 _xwau_codec_fixhint() {  # $1 = space-separated missing sonames (for context only)
     local id like ctx
     id="$(. /etc/os-release 2>/dev/null; echo "${ID:-}")"
@@ -343,13 +462,11 @@ _xwau_codec_fixhint() {  # $1 = space-separated missing sonames (for context onl
     if [ -f /run/ostree-booted ]; then
         cat <<'EOF'
   Your system is image-based (immutable / ostree, e.g. Bazzite/Silverblue).
-  These 32-bit libs normally ship preinstalled there, so hitting this is
-  unusual. Layering codec libs is discouraged (needs a reboot and can slow OS
-  updates), but the direct fix is:
-      sudo rpm-ostree install glib2.i686 zlib-ng-compat.i686 libffi.i686 \
-        pcre2.i686 libatomic.i686 libva.i686 libvdpau.i686 libdrm.i686 \
-        libX11.i686 libxcb.i686 libXext.i686 libXfixes.i686 libXau.i686 \
-        libXdmcp.i686 && systemctl reboot
+  These 64-bit libs ship preinstalled there, so hitting this is very unusual.
+  Layering is discouraged (needs a reboot), but the direct fix is:
+      sudo rpm-ostree install glib2 zlib-ng-compat libffi pcre2 libatomic \
+        libva libvdpau libdrm libX11 libxcb libXext libXfixes libXau libXdmcp \
+        && systemctl reboot
 EOF
         return
     fi
@@ -357,61 +474,56 @@ EOF
         *fedora*|*rhel*|*centos*)
             cat <<'EOF'
   Fedora / RHEL — run:
-      sudo dnf install -y glib2.i686 zlib-ng-compat.i686 libffi.i686 pcre2.i686 \
-        libatomic.i686 bzip2-libs.i686 libva.i686 libvdpau.i686 libdrm.i686 \
-        libX11.i686 libxcb.i686 libXext.i686 libXfixes.i686 libXau.i686 libXdmcp.i686
+      sudo dnf install -y glib2 zlib-ng-compat libffi pcre2 libatomic bzip2-libs \
+        libva libvdpau libdrm libX11 libxcb libXext libXfixes libXau libXdmcp
 EOF
             ;;
         *arch*|*manjaro*)
             cat <<'EOF'
-  Arch / Manjaro — enable the [multilib] repo in /etc/pacman.conf, then run:
-      sudo pacman -S --needed lib32-glib2 lib32-zlib lib32-libffi lib32-pcre2 \
-        lib32-bzip2 lib32-libva lib32-libvdpau lib32-libdrm lib32-libx11 \
-        lib32-libxcb lib32-libxext lib32-libxfixes lib32-libxau lib32-libxdmcp \
-        lib32-gcc-libs
+  Arch / Manjaro — run:
+      sudo pacman -S --needed glib2 zlib libffi pcre2 bzip2 libva libvdpau \
+        libdrm libx11 libxcb libxext libxfixes libxau libxdmcp gcc-libs
 EOF
             ;;
         *debian*|*ubuntu*|*mint*)
             cat <<'EOF'
   Debian / Ubuntu / Mint — run:
-      sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install -y \
-        libglib2.0-0t64:i386 zlib1g:i386 libffi8:i386 libpcre2-8-0:i386 \
-        libatomic1:i386 libbz2-1.0:i386 libva2:i386 libva-drm2:i386 \
-        libva-x11-2:i386 libvdpau1:i386 libdrm2:i386 libx11-6:i386 \
-        libx11-xcb1:i386 libxcb1:i386 libxcb-dri3-0:i386 libxext6:i386 \
-        libxfixes3:i386 libxau6:i386 libxdmcp6:i386
-  (on releases predating the t64 transition, use libglib2.0-0:i386 instead.)
+      sudo apt update && sudo apt install -y \
+        libglib2.0-0t64 zlib1g libffi8 libpcre2-8-0 libatomic1 libbz2-1.0 \
+        libva2 libva-drm2 libva-x11-2 libvdpau1 libdrm2 libx11-6 libx11-xcb1 \
+        libxcb1 libxcb-dri3-0 libxext6 libxfixes3 libxau6 libxdmcp6
+  (on releases predating the t64 transition, use libglib2.0-0 instead.)
 EOF
             ;;
         *)
             cat <<'EOF'
-  Unknown distro — install the 32-bit (i686 / i386) build of each library listed
-  above with your package manager, then re-run this installer.
+  Unknown distro — install the 64-bit build of each library listed above with
+  your package manager, then re-run this installer.
 EOF
             ;;
     esac
 }
 
-# Fail EARLY (before any download/extraction) if the host lacks the 32-bit stack
+# Fail EARLY (before any download/extraction) if the host lacks the 64-bit stack
 # HD cutscenes need. GE-independent: probes XWAU_CODEC_SONAMES via ldconfig, so it
 # runs before the GE donor is even fetched. The two soname-trap leaves (libvpx.so.6,
 # libbz2.so.1.0) are intentionally NOT probed here — xwau_stage_leaf always provides
 # them, so their absence is never a reason to abort.
 xwau_codec_preflight() {  # $1 = 1 to bypass the die (--skip-codec-check)
     local skip="${1:-0}"
-    log "Checking 32-bit codec deps for HD cutscenes (before download)"
+    log "Checking 64-bit codec deps for HD cutscenes (before download)"
     local _XWAU_LDC
     _XWAU_LDC="$( { ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null; } || true )"
     local missing="" s
     for s in $XWAU_CODEC_SONAMES; do
-        _xwau_have32 "$s" || missing="$missing $s"
+        _xwau_have64 "$s" || missing="$missing $s"
     done
     missing="${missing# }"
     if [ -z "$missing" ]; then
-        echo "    32-bit codec stack present"
+        echo "    64-bit codec stack present"
         return 0
     fi
-    warn "missing 32-bit libraries required for HD cutscenes:"
+    warn "missing 64-bit libraries required for HD cutscenes:"
     printf '      %s\n' $missing
     echo
     _xwau_codec_fixhint "$missing"
@@ -420,39 +532,63 @@ xwau_codec_preflight() {  # $1 = 1 to bypass the die (--skip-codec-check)
         warn "--skip-codec-check set: continuing anyway; HD cutscenes will be BLACK (audio only)"
         return 0
     fi
-    die "install the 32-bit libraries above (single command in the box), then re-run — or pass --skip-codec-check to install without HD cutscenes."
+    die "install the 64-bit libraries above (single command in the box), then re-run — or pass --skip-codec-check to install without HD cutscenes."
 }
 
-# Stage one 32-bit "soname-trap leaf" into LIB32 under the exact name GE's plugins
-# ask for. GE ships neither, and the host either lacks it (libvpx: no distro ships
-# .so.6 anymore) or has it under an incompatible soname (Fedora patches bzip2 to
-# libbz2.so.1 vs the Debian soname libbz2.so.1.0). Order: exact host name ->
-# compatible host name (ABI-identical; copied+renamed) -> release download. All
-# candidates are ELF32-verified so a same-named 64-bit lib is never staged.
-# Both leaves are BSD/bzip2-licensed and redistributable.
-xwau_stage_leaf() {  # $1=lib32dir $2=wanted-soname $3=release_tag [compat basenames...]
-    local lib32="$1" want="$2" tag="$3"; shift 3
-    if [ -f "$lib32/$want" ]; then log "32-bit $want already staged"; return 0; fi
-    log "Staging 32-bit $want (HD cutscene codec dep)"
+# Stage one "soname-trap leaf" into LIBDIR under the exact name GE's plugins ask
+# for, in the given ELF arch (elf32|elf64). GE ships neither, and the host either
+# lacks it (libvpx: no distro ships .so.6 anymore) or has it under an incompatible
+# soname (Fedora patches bzip2 to libbz2.so.1 vs the Debian soname libbz2.so.1.0).
+# Order: repo-bundled copy (installer/lib/<name>.<arch>) -> exact host name ->
+# compatible host name (ABI-identical; copied+renamed) -> release download. Every
+# candidate is ELF-class-verified so a wrong-arch same-named lib is never staged.
+# Both leaves are BSD/bzip2-licensed and redistributable. Under new-WoW64 the game
+# is a 64-bit process, so the standalone installer stages the elf64 variants.
+xwau_stage_leaf() {  # $1=arch(elf32|elf64) $2=libdir $3=wanted-soname $4=release_tag [compat basenames...]
+    local arch="$1" libdir="$2" want="$3" tag="$4"; shift 4
+    local bits sfx iself sysdirs r steamdirs=""
+    if [ "$arch" = elf64 ]; then
+        bits=64; sfx=amd64; iself=_xwau_is_elf64
+        sysdirs="/usr/lib/x86_64-linux-gnu /usr/lib64 /usr/lib"
+    else
+        bits=32; sfx=i386; iself=_xwau_is_elf32
+        sysdirs="/usr/lib/i386-linux-gnu /usr/lib32 /usr/lib"
+    fi
+    if [ -f "$libdir/$want" ]; then log "${bits}-bit $want already staged"; return 0; fi
+    log "Staging ${bits}-bit $want (HD cutscene codec dep)"
+    # 1) copy shipped alongside the installer (offline; no host/release dependency)
+    local bundle; bundle="$(dirname "${BASH_SOURCE[0]}")/lib/$want.$sfx"
+    if [ -f "$bundle" ] && "$iself" "$bundle"; then
+        mkdir -p "$libdir"; cp -fL "$bundle" "$libdir/$want"
+        echo "    staged from bundled $bundle"; return 0
+    fi
+    # 2) exact or ABI-compatible host copy (incl. any Steam runtime, flatpak/snap too)
+    while IFS= read -r r; do
+        [ -n "$r" ] || continue
+        if [ "$arch" = elf64 ]; then
+            steamdirs="$steamdirs $r/steamapps/common/SteamLinuxRuntime_sniper/*/files/lib/x86_64-linux-gnu"
+        else
+            steamdirs="$steamdirs $r/ubuntu12_32 $r/steamrt32 $r/steamapps/common/SteamLinuxRuntime_sniper/*/files/lib/i386-linux-gnu"
+        fi
+    done < <(xwau_steam_roots)
     local names="$want $*" d n src=""
-    for d in \
-        "$HOME/.local/share/Steam/ubuntu12_32" \
-        "$HOME/.local/share/Steam/steamrt32" \
-        "$HOME"/.local/share/Steam/steamapps/common/SteamLinuxRuntime_sniper/*/files/lib/i386-linux-gnu \
-        /usr/lib/i386-linux-gnu /usr/lib32 /usr/lib ; do
+    for d in $sysdirs $steamdirs ; do
         [ -d "$d" ] || continue
         for n in $names; do
-            if [ -f "$d/$n" ] && _xwau_is_elf32 "$d/$n"; then src="$d/$n"; break 2; fi
+            if [ -f "$d/$n" ] && "$iself" "$d/$n"; then src="$d/$n"; break 2; fi
         done
     done
     if [ -n "$src" ]; then
-        cp -fL "$src" "$lib32/$want"; echo "    staged from $src"; return 0
+        mkdir -p "$libdir"; cp -fL "$src" "$libdir/$want"; echo "    staged from $src"; return 0
     fi
-    if curl -fLsS -o "$lib32/$want" "$XWAU_RELEASE_BASE/$tag/$want"; then
+    # 3) release download (last resort): arch-tagged asset, then bare name
+    mkdir -p "$libdir"
+    if curl -fLsS -o "$libdir/$want" "$XWAU_RELEASE_BASE/$tag/$want.$sfx" \
+       || curl -fLsS -o "$libdir/$want" "$XWAU_RELEASE_BASE/$tag/$want"; then
         echo "    downloaded from release $tag"; return 0
     fi
-    rm -f "$lib32/$want"
-    warn "no 32-bit source for $want found locally and none in release $tag — HD cutscenes may be black; drop $want in $lib32/ or upload it to the release"
+    rm -f "$libdir/$want"
+    warn "no ${bits}-bit source for $want found (bundled / host / release $tag) — HD cutscenes may be black; drop $want in $libdir/ or upload it to the release"
     return 1
 }
 
@@ -503,7 +639,7 @@ xwau_create_proton_prefix() {
 # ---- remove / reinstall support ---------------------------------------------
 # Restore the game dir to the pristine snapshot the installer took at first run.
 # This removes ALL our changes that live in the game dir (payload, replaced DLLs,
-# the manifest, and the standalone launcher + .linux-lib32) in one shot. The
+# the manifest, and the standalone launcher + .linux-lib64) in one shot. The
 # .vanilla dir is a SIBLING of the game dir, so it is never touched by the sync.
 xwau_remove_gamefiles() {  # $1=game
     local game="$1" van="$1.vanilla"
@@ -541,17 +677,62 @@ xwau_remove_gamefiles() {  # $1=game
     echo "    game dir restored to vanilla"
 }
 
+# ---- protect pilots from the XWAU root->UserData migration ------------------
+# XWAU 2025 moves pilots from the game ROOT into UserData/XWAU/Pilot/ during its
+# payload install. If a same-named pilot already lives there, the root copy WINS
+# and the UserData one is gone -- and the root copy is usually the stale one: our
+# vanilla restore puts the pre-mod root *.plt back (correct for vanilla play),
+# while UserData/ holds the pilot the user has actually been flying. Measured on
+# a real Steam reinstall 2026-08-30: an active pilot from 2026-08-29 was replaced
+# by its June root namesake. So before every payload replay, break the collision:
+# keep BOTH files, and make sure the migration cannot overwrite the newer one.
+xwau_protect_root_pilots() {  # $1=game
+    local game="$1" f base ud n=0
+    shopt -s nullglob nocaseglob
+    for f in "$game"/*.plt; do
+        base="$(basename "$f")"; ud="$game/UserData/XWAU/Pilot/$base"
+        [ -f "$ud" ] || continue                 # no collision: migration is a plain move
+        cmp -s "$f" "$ud" && continue            # same bytes: migration is a no-op
+        if [ "$f" -nt "$ud" ]; then              # root is NEWER -> let it migrate, keep the other
+            cp -a "$ud" "$ud.userdata-bak"
+            echo "    kept the UserData copy of $base as $base.userdata-bak (root pilot is newer)"
+        else                                     # root is STALE -> hide it from the migration
+            mv "$f" "$f.root-bak"
+            echo "    kept the stale root $base as $base.root-bak (UserData pilot is newer)"
+        fi
+        n=$((n+1))
+    done
+    shopt -u nullglob nocaseglob
+    [ "$n" = 0 ] || echo "    protected $n pilot(s) from the XWAU root->UserData migration"
+    return 0
+}
+
 # Record what was installed so --reinstall can replay it without re-passing the
 # big XWAU zips. Lives in the game dir (wiped by --remove; --reinstall reads it
 # into memory BEFORE removing). Args after $1 are key=value pairs.
 xwau_write_manifest() {  # $1=game  key=value...
     local game="$1"; shift
     python3 - "$game/.xwau-install.json" "$@" <<'PY'
-import sys, json
+import sys, json, os
 mf = sys.argv[1]
+# Paths the installer cannot re-derive: a resume run (--skip-xwau) passes no
+# --xwau-full/--xwau-upd, and writing those empty values over the recorded ones
+# left the next --reinstall dead ("XWAU Full zip not found: <unset>"). Carry the
+# previous value forward for these keys only -- every other option stays
+# last-run-wins, so dropping e.g. --resolution really does clear it.
+CARRY = ("xwau_full", "xwau_upd")
+old = {}
+if os.path.exists(mf):
+    try:
+        with open(mf) as f:
+            old = json.load(f)
+    except Exception:
+        old = {}
 d = {"schema": 1}
 for kv in sys.argv[2:]:
     k, _, v = kv.partition('=')
+    if not v and k in CARRY:
+        v = old.get(k, "")
     d[k] = v
 with open(mf, 'w') as f:
     json.dump(d, f, indent=2); f.write('\n')

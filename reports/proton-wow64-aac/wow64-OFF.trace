@@ -1,0 +1,417 @@
+0220:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 0FF027D4, 0FDD56E0, 35.
+0220:trace:mfplat:mediatype_SetUINT32 0FF027D4, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0220:trace:mfplat:mediatype_SetBlob 0FF027D4, MF_MT_USER_DATA, 0FDD56F2, 17.
+0220:trace:mfplat:mediatype_SetBlob 0FF028C4, MF_MT_USER_DATA, 0FDD7700, 41.
+0218:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 0FDB2A44, 0FEFAAD8, 40.
+0218:trace:mfplat:mediatype_SetUINT32 0FDB2A44, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0218:trace:mfplat:mediatype_GetItem 0FDB2A44, MF_MT_AUDIO_NUM_CHANNELS, 33EDFB68.
+0218:trace:mfplat:mediatype_CompareItem 0FDB2A44, MF_MT_AUDIO_NUM_CHANNELS, 33EDFB68 {VT_UI4: 2}, 33EDFB64.
+0218:trace:mfplat:mediatype_CompareItem 0FDB2A44, MF_MT_AUDIO_NUM_CHANNELS, 0FF54AE8 {VT_UI4: 2}, 33EDFB60.
+0218:trace:mfplat:mediatype_GetItem 0FDB2A44, MF_MT_USER_DATA, 33EDFB48.
+0218:trace:mfplat:mfattributes_GetItem 0FF027A8, MF_MT_USER_DATA, 33EDFB78.
+0218:trace:mfplat:mediatype_GetItem 0FDB2A44, MF_MT_USER_DATA, 33EDFB48.
+0218:trace:mfplat:mfattributes_GetItem 0FF027A8, MF_MT_USER_DATA, 33EDFB78.
+0218:trace:mfplat:mediatype_GetItem 0FDB2A44, MF_MT_USER_DATA, 33EDFB48.
+0218:trace:mfplat:mfattributes_GetItem 0FF027A8, MF_MT_USER_DATA, 33EDFB78.
+0218:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 0FDB2BD4, 76A482A0, 30.
+0218:trace:mfplat:mediatype_SetUINT32 0FDB2BD4, MF_MT_AUDIO_NUM_CHANNELS, 6.
+0218:trace:mfplat:mediatype_SetBlob 0FDB2BD4, MF_MT_USER_DATA, 76A482B2, 12.
+0218:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 0FDB2C24, 76A64780, 40.
+0218:trace:mfplat:mediatype_SetUINT32 0FDB2C24, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0218:trace:mfplat:mediatype_SetBlob 0FDB2C24, MF_MT_USER_DATA, 76A64792, 22.
+0218:trace:mfplat:audio_mediatype_GetBlobSize 0FDB2BDC, MF_MT_USER_DATA, 33EDF6E0.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2BDC, MF_MT_AUDIO_NUM_CHANNELS, 33EDF6E4.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2BDC, MF_MT_AUDIO_NUM_CHANNELS, 33EDF6E4.
+0218:trace:mfplat:audio_mediatype_GetBlob 0FDB2BDC, MF_MT_USER_DATA, 0FEFAC3A, 12, 00000000.
+0218:trace:mfplat:audio_mediatype_GetBlobSize 0FDB2C2C, MF_MT_USER_DATA, 33EDF6E0.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2C2C, MF_MT_AUDIO_NUM_CHANNELS, 33EDF6E4.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2C2C, MF_MT_AUDIO_NUM_CHANNELS, 33EDF6E4.
+0218:trace:mfplat:audio_mediatype_GetBlob 0FDB2C2C, MF_MT_USER_DATA, 0FEFAC6A, 22, 00000000.
+0:00:00.104920569  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:00.105211174  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:00.105229819  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse0> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f, mpegversion=(int)4, stream-format=(string)raw
+0:00:00.105232935  1167 0xdd74e1c0 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse0> Need codec_data for raw AAC
+0:00:00.105237975  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse0> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f, mpegversion=(int)4, stream-format=(string)raw
+0:00:00.105239969  1167 0xdd74e1c0 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse0> Need codec_data for raw AAC
+0:00:00.105256921  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0218:trace:mfplat:transform_SetInputType iface 01D4FFD8, id 0, type 0FF027DC, flags 0x1.
+0218:trace:mfplat:audio_mediatype_GetBlobSize 0FF027DC, MF_MT_USER_DATA, 33EDF9E8.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FF027DC, MF_MT_AUDIO_NUM_CHANNELS, 33EDF9EC.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FF027DC, MF_MT_AUDIO_NUM_CHANNELS, 33EDF9EC.
+0218:trace:mfplat:audio_mediatype_GetBlob 0FF027DC, MF_MT_USER_DATA, 0FDB2BD0, 17, 00000000.
+0218:trace:mfplat:transform_SetInputType iface 01D4FFD8, id 0, type 0FF027DC, flags 0.
+0218:trace:mfplat:audio_mediatype_GetBlobSize 0FF027DC, MF_MT_USER_DATA, 33EDF9F0.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FF027DC, MF_MT_AUDIO_NUM_CHANNELS, 33EDF9F4.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FF027DC, MF_MT_AUDIO_NUM_CHANNELS, 33EDF9F4.
+0218:trace:mfplat:audio_mediatype_GetBlob 0FF027DC, MF_MT_USER_DATA, 0FDB2BD0, 17, 00000000.
+0218:trace:mfplat:mediatype_SetItem 0FDB2BD4, MF_MT_AUDIO_NUM_CHANNELS, 0FF4B368 {VT_UI4: 2}.
+0218:trace:mfplat:mediatype_SetItem 0FDB2BD4, MF_MT_USER_DATA, 0FF4B448 {VT_VECTOR|VT_UI1: 0FF02480}.
+0218:trace:mfplat:mediatype_SetItem 0FDB2C24, MF_MT_AUDIO_NUM_CHANNELS, 0FF54AE8 {VT_UI4: 2}.
+0218:trace:mfplat:mediatype_GetItem 0FDB2C24, MF_MT_AUDIO_NUM_CHANNELS, 00000000.
+0218:trace:mfplat:mediatype_GetBlobSize 0FDB2C24, MF_MT_USER_DATA, 33EDFA50.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2C24, MF_MT_AUDIO_NUM_CHANNELS, 33EDFA54.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2C24, MF_MT_AUDIO_NUM_CHANNELS, 33EDFA54.
+0218:trace:mfplat:mediatype_GetBlob 0FDB2C24, MF_MT_USER_DATA, 0FEFAC80, 0, 00000000.
+0218:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 0FDB2C74, 33EDFAE4, 40.
+0218:trace:mfplat:mediatype_SetUINT32 0FDB2C74, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0218:trace:mfplat:mediatype_GetBlobSize 0FDB2BD4, MF_MT_USER_DATA, 33EDF960.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2BD4, MF_MT_AUDIO_NUM_CHANNELS, 33EDF964.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2BD4, MF_MT_AUDIO_NUM_CHANNELS, 33EDF964.
+0218:trace:mfplat:mediatype_GetBlob 0FDB2BD4, MF_MT_USER_DATA, 0FEFAC6A, 17, 00000000.
+0218:trace:mfplat:audio_mediatype_GetBlobSize 0FDB2C7C, MF_MT_USER_DATA, 33EDF960.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2C7C, MF_MT_AUDIO_NUM_CHANNELS, 33EDF964.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2C7C, MF_MT_AUDIO_NUM_CHANNELS, 33EDF964.
+0218:trace:mfplat:audio_mediatype_GetBlob 0FDB2C7C, MF_MT_USER_DATA, 0FF7C70A, 0, 00000000.
+0:00:00.105526957  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:00.105715557  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:00.105730215  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse1> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003, codec_data=(buffer)119056e500, mpegversion=(int)4, stream-format=(string)raw
+0:00:00.105733461  1167 0xdd74e1c0 LOG                 aacparse gstaacparse.c:520:gst_aac_parse_get_audio_object_type:<aacparse1> audio object type 2
+0:00:00.105735354  1167 0xdd74e1c0 LOG                 aacparse gstaacparse.c:531:gst_aac_parse_get_audio_sample_rate:<aacparse1> sampling_frequency_index: 3
+0:00:00.105737258  1167 0xdd74e1c0 LOG                 aacparse gstaacparse.c:569:gst_aac_parse_read_audio_specific_config:<aacparse1> channel_configuration: 2
+0:00:00.105739352  1167 0xdd74e1c0 INFO                aacparse gstaacparse.c:608:gst_aac_parse_read_audio_specific_config:<aacparse1> Parsed AudioSpecificConfig: 48000 Hz, 2 channels
+0:00:00.105740995  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:623:gst_aac_parse_read_audio_specific_config:<aacparse1> Need more code to parse humongous LOAS data, currently ignored
+0:00:00.105743470  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:335:gst_aac_parse_sink_setcaps: codec_data: object_type=2, sample_rate=48000, channels=2, samples=1024
+0:00:00.105747728  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:186:gst_aac_parse_set_src_caps:<aacparse1> sink caps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003, codec_data=(buffer)119056e500, mpegversion=(int)4, stream-format=(string)raw
+0:00:00.105786161  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:275:gst_aac_parse_set_src_caps:<aacparse1> setting src caps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003, codec_data=(buffer)119056e500, mpegversion=(int)4, stream-format=(string)raw, framed=(boolean)true, level=(string)2, base-profile=(string)lc, profile=(string)lc
+0218:trace:mfplat:mediatype_SetItem 0FDB2C24, MF_MT_AUDIO_NUM_CHANNELS, 0FF55128 {VT_UI4: 2}.
+0218:trace:mfplat:mediatype_CompareItem 0FDB2A44, MF_MT_AUDIO_NUM_CHANNELS, 33EDF9A0 {VT_UI4: 2}, 33EDF99C.
+0218:trace:mfplat:mfattributes_GetItem 0FDB2BF8, MF_MT_USER_DATA, 33EDF9C8.
+0218:trace:mfplat:mediatype_GetItem 0FDB2A44, MF_MT_USER_DATA, 33EDF9F8.
+0218:trace:mfplat:mediatype_GetItem 0FEFFA9C, MF_MT_USER_DATA, 33EDFB48.
+0218:trace:mfplat:mfattributes_GetItem 0FF02898, MF_MT_USER_DATA, 33EDFB78.
+0218:trace:mfplat:mfattributes_GetItem 0FEFFA70, MF_MT_USER_DATA, 33EDFB00.
+0218:trace:mfplat:video_mediatype_GetItem 0FF028C8, MF_MT_USER_DATA, 33EDFB30.
+0218:trace:mfplat:mediatype_GetItem 0FEFFA9C, MF_MT_USER_DATA, 33EDFB48.
+0218:trace:mfplat:mfattributes_GetItem 0FF02898, MF_MT_USER_DATA, 33EDFB78.
+0218:trace:mfplat:mfattributes_GetItem 0FEFFA70, MF_MT_USER_DATA, 33EDFB00.
+0218:trace:mfplat:video_mediatype_GetItem 0FF028C8, MF_MT_USER_DATA, 33EDFB30.
+0218:trace:mfplat:mediatype_GetItem 0FEFFA9C, MF_MT_USER_DATA, 33EDFB48.
+0218:trace:mfplat:mfattributes_GetItem 0FF02898, MF_MT_USER_DATA, 33EDFB78.
+0218:trace:mfplat:mfattributes_GetItem 0FEFFA70, MF_MT_USER_DATA, 33EDFB00.
+0218:trace:mfplat:video_mediatype_GetItem 0FF028C8, MF_MT_USER_DATA, 33EDFB30.
+0218:trace:mfplat:video_mediatype_GetBlobSize 0FDB2D68, MF_MT_USER_DATA, 33EDF574.
+0218:trace:mfplat:video_mediatype_GetBlobSize 0FDB2DB8, MF_MT_USER_DATA, 33EDF574.
+0218:trace:mfplat:transform_SetInputType iface 0D98A7F4, id 0, type 0FF028C8, flags 0x1.
+0218:trace:mfplat:transform_SetInputType iface 0D98A7F4, id 0, type 0FF028C8, flags 0.
+0218:trace:mfplat:mediatype_GetItem 0FDB2DB4, MF_MT_AUDIO_NUM_CHANNELS, 00000000.
+0218:trace:mfplat:video_mediatype_GetItem 0FF028C8, MF_MT_AUDIO_NUM_CHANNELS, 33EDFAD8.
+0218:trace:mfplat:video_mediatype_GetBlobSize 0FF028C8, MF_MT_USER_DATA, 33EDF924.
+0218:trace:mfplat:video_mediatype_GetBlob 0FF028C8, MF_MT_USER_DATA, 0FDD7700, 41, 00000000.
+0218:trace:mfplat:mediatype_GetBlobSize 0FDB2DB4, MF_MT_USER_DATA, 33EDF924.
+0218:trace:mfplat:mediatype_GetItem 0FEFFA9C, MF_MT_USER_DATA, 33EDF9C8.
+0218:trace:mfplat:mfattributes_GetItem 0FDB2DD8, MF_MT_USER_DATA, 33EDF9F8.
+0218:trace:mfplat:mediatype_SetItem 0FDB2D14, MF_MT_AUDIO_NUM_CHANNELS, 0FF55128 {VT_UI4: 2}.
+0218:trace:mfplat:mediatype_GetBlobSize 0FDB2D14, MF_MT_USER_DATA, 33EDFC94.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2D14, MF_MT_AUDIO_NUM_CHANNELS, 33EDFC98.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2D14, MF_MT_AUDIO_NUM_CHANNELS, 33EDFC98.
+0218:trace:mfplat:mediatype_GetBlob 0FDB2D14, MF_MT_USER_DATA, 0FEFAD10, 0, 00000000.
+0218:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 0FDB2C74, 33EDFD28, 40.
+0218:trace:mfplat:mediatype_SetUINT32 0FDB2C74, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0:00:00.110186873  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0218:trace:mfplat:mediatype_GetBlobSize 0FDB2BD4, MF_MT_USER_DATA, 33EDFBA8.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2BD4, MF_MT_AUDIO_NUM_CHANNELS, 33EDFBAC.
+0218:trace:mfplat:mediatype_GetUINT32 0FDB2BD4, MF_MT_AUDIO_NUM_CHANNELS, 33EDFBAC.
+0218:trace:mfplat:mediatype_GetBlob 0FDB2BD4, MF_MT_USER_DATA, 0FEFACFA, 17, 00000000.
+0218:trace:mfplat:audio_mediatype_GetBlobSize 0FDB2C7C, MF_MT_USER_DATA, 33EDFBA8.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2C7C, MF_MT_AUDIO_NUM_CHANNELS, 33EDFBAC.
+0218:trace:mfplat:audio_mediatype_GetUINT32 0FDB2C7C, MF_MT_AUDIO_NUM_CHANNELS, 33EDFBAC.
+0218:trace:mfplat:audio_mediatype_GetBlob 0FDB2C7C, MF_MT_USER_DATA, 0FF7C80A, 0, 00000000.
+0:00:00.110298646  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:00.110485192  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:00.110499670  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse2> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003, codec_data=(buffer)119056e500, mpegversion=(int)4, stream-format=(string)raw
+0:00:00.110503056  1167 0xdd74e1c0 LOG                 aacparse gstaacparse.c:520:gst_aac_parse_get_audio_object_type:<aacparse2> audio object type 2
+0:00:00.110505050  1167 0xdd74e1c0 LOG                 aacparse gstaacparse.c:531:gst_aac_parse_get_audio_sample_rate:<aacparse2> sampling_frequency_index: 3
+0:00:00.110506853  1167 0xdd74e1c0 LOG                 aacparse gstaacparse.c:569:gst_aac_parse_read_audio_specific_config:<aacparse2> channel_configuration: 2
+0:00:00.110511021  1167 0xdd74e1c0 INFO                aacparse gstaacparse.c:608:gst_aac_parse_read_audio_specific_config:<aacparse2> Parsed AudioSpecificConfig: 48000 Hz, 2 channels
+0:00:00.110512715  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:623:gst_aac_parse_read_audio_specific_config:<aacparse2> Need more code to parse humongous LOAS data, currently ignored
+0:00:00.110515159  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:335:gst_aac_parse_sink_setcaps: codec_data: object_type=2, sample_rate=48000, channels=2, samples=1024
+0:00:00.110519257  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:186:gst_aac_parse_set_src_caps:<aacparse2> sink caps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003, codec_data=(buffer)119056e500, mpegversion=(int)4, stream-format=(string)raw
+0:00:00.110552260  1167 0xdd74e1c0 DEBUG               aacparse gstaacparse.c:275:gst_aac_parse_set_src_caps:<aacparse2> setting src caps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)2, channel-mask=(bitmask)0x0000000000000003, codec_data=(buffer)119056e500, mpegversion=(int)4, stream-format=(string)raw, framed=(boolean)true, level=(string)2, base-profile=(string)lc, profile=(string)lc
+0218:trace:mfplat:mediatype_GetItem 0FDB2D14, MF_MT_AUDIO_NUM_CHANNELS, 33EDFD20.
+0218:trace:mfplat:mediatype_CompareItem 0FDB2A44, MF_MT_AUDIO_NUM_CHANNELS, 33EDFD20 {VT_UI4: 2}, 33EDFD1C.
+0218:trace:mfplat:video_mediatype_GetBlobSize 0FDB2E58, MF_MT_USER_DATA, 33EDFB9C.
+0218:trace:mfplat:mfattributes_GetItem 0FEFFA70, MF_MT_USER_DATA, 33EDFC88.
+0218:trace:mfplat:video_mediatype_GetItem 0FDB2E58, MF_MT_USER_DATA, 33EDFCB8.
+0218:trace:mfplat:mediatype_SetItem 0FDB2F94, MF_MT_AUDIO_NUM_CHANNELS, 0FF55128 {VT_UI4: 2}.
+0218:trace:mfplat:video_mediatype_GetBlobSize 0FF82C38, MF_MT_USER_DATA, 33EDFA84.
+0218:trace:mfplat:mfattributes_GetItem 0FEFFA70, MF_MT_USER_DATA, 33EDFBA8.
+0218:trace:mfplat:video_mediatype_GetItem 0FF82C38, MF_MT_USER_DATA, 33EDFBD8.
+0:00:08.583200661  1167 0xc5dc2a40 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+023c:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 00E43324, 00E3EF20, 32.
+023c:trace:mfplat:mediatype_SetUINT32 00E43324, MF_MT_AUDIO_NUM_CHANNELS, 1.
+023c:trace:mfplat:mediatype_SetBlob 00E43324, MF_MT_USER_DATA, 00E3EF32, 14.
+023c:trace:mfplat:mediatype_SetBlob 00E43414, MF_MT_USER_DATA, 0FF2A500, 38.
+0234:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 020CA134, 020C7E38, 40.
+0234:trace:mfplat:mediatype_SetUINT32 020CA134, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0234:trace:mfplat:mediatype_GetItem 020CA134, MF_MT_AUDIO_NUM_CHANNELS, 33FAFB68.
+0234:trace:mfplat:mediatype_CompareItem 020CA134, MF_MT_AUDIO_NUM_CHANNELS, 33FAFB68 {VT_UI4: 2}, 33FAFB64.
+0234:trace:mfplat:mediatype_CompareItem 020CA134, MF_MT_AUDIO_NUM_CHANNELS, 0FF4B5A8 {VT_UI4: 2}, 33FAFB60.
+0234:trace:mfplat:mediatype_GetItem 020CA134, MF_MT_USER_DATA, 33FAFB48.
+0234:trace:mfplat:mfattributes_GetItem 00E432F8, MF_MT_USER_DATA, 33FAFB78.
+0234:trace:mfplat:mediatype_GetItem 020CA134, MF_MT_USER_DATA, 33FAFB48.
+0234:trace:mfplat:mfattributes_GetItem 00E432F8, MF_MT_USER_DATA, 33FAFB78.
+0234:trace:mfplat:mediatype_GetItem 020CA134, MF_MT_USER_DATA, 33FAFB48.
+0234:trace:mfplat:mfattributes_GetItem 00E432F8, MF_MT_USER_DATA, 33FAFB78.
+0234:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 020CA1D4, 76A482A0, 30.
+0234:trace:mfplat:mediatype_SetUINT32 020CA1D4, MF_MT_AUDIO_NUM_CHANNELS, 6.
+0234:trace:mfplat:mediatype_SetBlob 020CA1D4, MF_MT_USER_DATA, 76A482B2, 12.
+0234:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 020CA224, 76A64780, 40.
+0234:trace:mfplat:mediatype_SetUINT32 020CA224, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0234:trace:mfplat:mediatype_SetBlob 020CA224, MF_MT_USER_DATA, 76A64792, 22.
+0234:trace:mfplat:audio_mediatype_GetBlobSize 020CA1DC, MF_MT_USER_DATA, 33FAF6E0.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA1DC, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA1DC, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0234:trace:mfplat:audio_mediatype_GetBlob 020CA1DC, MF_MT_USER_DATA, 020C7F3A, 12, 00000000.
+0234:trace:mfplat:audio_mediatype_GetBlobSize 020CA22C, MF_MT_USER_DATA, 33FAF6E0.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA22C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA22C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0234:trace:mfplat:audio_mediatype_GetBlob 020CA22C, MF_MT_USER_DATA, 020C7F6A, 22, 00000000.
+0:00:15.364452403  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:15.364722488  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:15.364745392  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse3> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f, mpegversion=(int)4, stream-format=(string)raw
+0:00:15.364748999  1167 0xbb7fa840 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse3> Need codec_data for raw AAC
+0:00:15.364754409  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse3> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f, mpegversion=(int)4, stream-format=(string)raw
+0:00:15.364756343  1167 0xbb7fa840 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse3> Need codec_data for raw AAC
+0:00:15.364773957  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0234:trace:mfplat:transform_SetInputType iface 0B596790, id 0, type 00E4332C, flags 0x1.
+0234:trace:mfplat:audio_mediatype_GetBlobSize 00E4332C, MF_MT_USER_DATA, 33FAF9E8.
+0234:trace:mfplat:audio_mediatype_GetUINT32 00E4332C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9EC.
+0234:trace:mfplat:audio_mediatype_GetUINT32 00E4332C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9EC.
+0234:trace:mfplat:audio_mediatype_GetBlob 00E4332C, MF_MT_USER_DATA, 0FF4F7D8, 14, 00000000.
+0234:trace:mfplat:transform_SetInputType iface 0B596790, id 0, type 00E4332C, flags 0.
+0234:trace:mfplat:audio_mediatype_GetBlobSize 00E4332C, MF_MT_USER_DATA, 33FAF9F0.
+0234:trace:mfplat:audio_mediatype_GetUINT32 00E4332C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9F4.
+0234:trace:mfplat:audio_mediatype_GetUINT32 00E4332C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9F4.
+0234:trace:mfplat:audio_mediatype_GetBlob 00E4332C, MF_MT_USER_DATA, 0FF4F7D8, 14, 00000000.
+0234:trace:mfplat:mediatype_SetItem 020CA1D4, MF_MT_AUDIO_NUM_CHANNELS, 0FF54CE8 {VT_UI4: 1}.
+0234:trace:mfplat:mediatype_SetItem 020CA1D4, MF_MT_USER_DATA, 0FF54DC8 {VT_VECTOR|VT_UI1: 0FF20968}.
+0234:trace:mfplat:mediatype_SetItem 020CA224, MF_MT_AUDIO_NUM_CHANNELS, 0FF4B5A8 {VT_UI4: 2}.
+0234:trace:mfplat:mediatype_GetItem 020CA224, MF_MT_AUDIO_NUM_CHANNELS, 00000000.
+0234:trace:mfplat:mediatype_GetBlobSize 020CA224, MF_MT_USER_DATA, 33FAFA50.
+0234:trace:mfplat:mediatype_GetUINT32 020CA224, MF_MT_AUDIO_NUM_CHANNELS, 33FAFA54.
+0234:trace:mfplat:mediatype_GetUINT32 020CA224, MF_MT_AUDIO_NUM_CHANNELS, 33FAFA54.
+0234:trace:mfplat:mediatype_GetBlob 020CA224, MF_MT_USER_DATA, 020C7F80, 0, 00000000.
+0234:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 020CA274, 33FAFAE4, 40.
+0234:trace:mfplat:mediatype_SetUINT32 020CA274, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0234:trace:mfplat:mediatype_GetBlobSize 020CA1D4, MF_MT_USER_DATA, 33FAF960.
+0234:trace:mfplat:mediatype_GetUINT32 020CA1D4, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0234:trace:mfplat:mediatype_GetUINT32 020CA1D4, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0234:trace:mfplat:mediatype_GetBlob 020CA1D4, MF_MT_USER_DATA, 020C7F6A, 14, 00000000.
+0234:trace:mfplat:audio_mediatype_GetBlobSize 020CA27C, MF_MT_USER_DATA, 33FAF960.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA27C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA27C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0234:trace:mfplat:audio_mediatype_GetBlob 020CA27C, MF_MT_USER_DATA, 0FF2F06A, 0, 00000000.
+0:00:15.365042008  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:15.365223835  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:15.365236119  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse4> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:15.365239315  1167 0xbb7fa840 LOG                 aacparse gstaacparse.c:520:gst_aac_parse_get_audio_object_type:<aacparse4> audio object type 2
+0:00:15.365241289  1167 0xbb7fa840 LOG                 aacparse gstaacparse.c:531:gst_aac_parse_get_audio_sample_rate:<aacparse4> sampling_frequency_index: 7
+0:00:15.365243152  1167 0xbb7fa840 LOG                 aacparse gstaacparse.c:569:gst_aac_parse_read_audio_specific_config:<aacparse4> channel_configuration: 1
+0:00:15.365246970  1167 0xbb7fa840 INFO                aacparse gstaacparse.c:608:gst_aac_parse_read_audio_specific_config:<aacparse4> Parsed AudioSpecificConfig: 22050 Hz, 1 channels
+0:00:15.365248543  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:623:gst_aac_parse_read_audio_specific_config:<aacparse4> Need more code to parse humongous LOAS data, currently ignored
+0:00:15.365250957  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:335:gst_aac_parse_sink_setcaps: codec_data: object_type=2, sample_rate=22050, channels=1, samples=1024
+0:00:15.365254985  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:186:gst_aac_parse_set_src_caps:<aacparse4> sink caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:15.365289851  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:275:gst_aac_parse_set_src_caps:<aacparse4> setting src caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw, framed=(boolean)true, level=(string)1, base-profile=(string)lc, profile=(string)lc
+0234:trace:mfplat:mediatype_SetItem 020CA224, MF_MT_AUDIO_NUM_CHANNELS, 0FF4BBE8 {VT_UI4: 2}.
+0234:trace:mfplat:mediatype_CompareItem 020CA134, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9A0 {VT_UI4: 2}, 33FAF99C.
+0234:trace:mfplat:mfattributes_GetItem 020CA1F8, MF_MT_USER_DATA, 33FAF9C8.
+0234:trace:mfplat:mediatype_GetItem 020CA134, MF_MT_USER_DATA, 33FAF9F8.
+0234:trace:mfplat:mediatype_GetItem 0FF43A2C, MF_MT_USER_DATA, 33FAFB48.
+0234:trace:mfplat:mfattributes_GetItem 00E433E8, MF_MT_USER_DATA, 33FAFB78.
+0234:trace:mfplat:mfattributes_GetItem 0FF43A00, MF_MT_USER_DATA, 33FAFB00.
+0234:trace:mfplat:video_mediatype_GetItem 00E43418, MF_MT_USER_DATA, 33FAFB30.
+0234:trace:mfplat:mediatype_GetItem 0FF43A2C, MF_MT_USER_DATA, 33FAFB48.
+0234:trace:mfplat:mfattributes_GetItem 00E433E8, MF_MT_USER_DATA, 33FAFB78.
+0234:trace:mfplat:mfattributes_GetItem 0FF43A00, MF_MT_USER_DATA, 33FAFB00.
+0234:trace:mfplat:video_mediatype_GetItem 00E43418, MF_MT_USER_DATA, 33FAFB30.
+0234:trace:mfplat:mediatype_GetItem 0FF43A2C, MF_MT_USER_DATA, 33FAFB48.
+0234:trace:mfplat:mfattributes_GetItem 00E433E8, MF_MT_USER_DATA, 33FAFB78.
+0234:trace:mfplat:mfattributes_GetItem 0FF43A00, MF_MT_USER_DATA, 33FAFB00.
+0234:trace:mfplat:video_mediatype_GetItem 00E43418, MF_MT_USER_DATA, 33FAFB30.
+0234:trace:mfplat:video_mediatype_GetBlobSize 020CA228, MF_MT_USER_DATA, 33FAF574.
+0234:trace:mfplat:video_mediatype_GetBlobSize 020CA2C8, MF_MT_USER_DATA, 33FAF574.
+0234:trace:mfplat:transform_SetInputType iface 0D98A7F4, id 0, type 00E43418, flags 0x1.
+0234:trace:mfplat:transform_SetInputType iface 0D98A7F4, id 0, type 00E43418, flags 0.
+0234:trace:mfplat:mediatype_GetItem 020CA2C4, MF_MT_AUDIO_NUM_CHANNELS, 00000000.
+0234:trace:mfplat:video_mediatype_GetItem 00E43418, MF_MT_AUDIO_NUM_CHANNELS, 33FAFAD8.
+0234:trace:mfplat:video_mediatype_GetBlobSize 00E43418, MF_MT_USER_DATA, 33FAF924.
+0234:trace:mfplat:video_mediatype_GetBlob 00E43418, MF_MT_USER_DATA, 0FF2D1D8, 38, 00000000.
+0234:trace:mfplat:mediatype_GetBlobSize 020CA2C4, MF_MT_USER_DATA, 33FAF924.
+0234:trace:mfplat:mediatype_GetItem 0FF43A2C, MF_MT_USER_DATA, 33FAF9C8.
+0234:trace:mfplat:mfattributes_GetItem 020CA338, MF_MT_USER_DATA, 33FAF9F8.
+0234:trace:mfplat:mediatype_SetItem 020CA314, MF_MT_AUDIO_NUM_CHANNELS, 0FF4BBE8 {VT_UI4: 2}.
+0234:trace:mfplat:mediatype_GetBlobSize 020CA314, MF_MT_USER_DATA, 33FAFC94.
+0234:trace:mfplat:mediatype_GetUINT32 020CA314, MF_MT_AUDIO_NUM_CHANNELS, 33FAFC98.
+0234:trace:mfplat:mediatype_GetUINT32 020CA314, MF_MT_AUDIO_NUM_CHANNELS, 33FAFC98.
+0234:trace:mfplat:mediatype_GetBlob 020CA314, MF_MT_USER_DATA, 020C7FE0, 0, 00000000.
+0234:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 020CA274, 33FAFD28, 40.
+0234:trace:mfplat:mediatype_SetUINT32 020CA274, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0:00:15.369040973  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0234:trace:mfplat:mediatype_GetBlobSize 020CA1D4, MF_MT_USER_DATA, 33FAFBA8.
+0234:trace:mfplat:mediatype_GetUINT32 020CA1D4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0234:trace:mfplat:mediatype_GetUINT32 020CA1D4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0234:trace:mfplat:mediatype_GetBlob 020CA1D4, MF_MT_USER_DATA, 020C7FCA, 14, 00000000.
+0234:trace:mfplat:audio_mediatype_GetBlobSize 020CA27C, MF_MT_USER_DATA, 33FAFBA8.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA27C, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0234:trace:mfplat:audio_mediatype_GetUINT32 020CA27C, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0234:trace:mfplat:audio_mediatype_GetBlob 020CA27C, MF_MT_USER_DATA, 0FF2F16A, 0, 00000000.
+0:00:15.369157044  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:15.369536699  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:15.369552469  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse5> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:15.369556006  1167 0xbb7fa840 LOG                 aacparse gstaacparse.c:520:gst_aac_parse_get_audio_object_type:<aacparse5> audio object type 2
+0:00:15.369557939  1167 0xbb7fa840 LOG                 aacparse gstaacparse.c:531:gst_aac_parse_get_audio_sample_rate:<aacparse5> sampling_frequency_index: 7
+0:00:15.369559573  1167 0xbb7fa840 LOG                 aacparse gstaacparse.c:569:gst_aac_parse_read_audio_specific_config:<aacparse5> channel_configuration: 1
+0:00:15.369561657  1167 0xbb7fa840 INFO                aacparse gstaacparse.c:608:gst_aac_parse_read_audio_specific_config:<aacparse5> Parsed AudioSpecificConfig: 22050 Hz, 1 channels
+0:00:15.369563330  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:623:gst_aac_parse_read_audio_specific_config:<aacparse5> Need more code to parse humongous LOAS data, currently ignored
+0:00:15.369565915  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:335:gst_aac_parse_sink_setcaps: codec_data: object_type=2, sample_rate=22050, channels=1, samples=1024
+0:00:15.369570744  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:186:gst_aac_parse_set_src_caps:<aacparse5> sink caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:15.369607314  1167 0xbb7fa840 DEBUG               aacparse gstaacparse.c:275:gst_aac_parse_set_src_caps:<aacparse5> setting src caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw, framed=(boolean)true, level=(string)1, base-profile=(string)lc, profile=(string)lc
+0234:trace:mfplat:mediatype_GetItem 020CA314, MF_MT_AUDIO_NUM_CHANNELS, 33FAFD20.
+0234:trace:mfplat:mediatype_CompareItem 020CA134, MF_MT_AUDIO_NUM_CHANNELS, 33FAFD20 {VT_UI4: 2}, 33FAFD1C.
+0234:trace:mfplat:video_mediatype_GetBlobSize 020CA3B8, MF_MT_USER_DATA, 33FAFB9C.
+0234:trace:mfplat:mfattributes_GetItem 0FF43A00, MF_MT_USER_DATA, 33FAFC88.
+0234:trace:mfplat:video_mediatype_GetItem 020CA3B8, MF_MT_USER_DATA, 33FAFCB8.
+0234:trace:mfplat:mediatype_SetItem 020CA4F4, MF_MT_AUDIO_NUM_CHANNELS, 0FF4BBE8 {VT_UI4: 2}.
+0234:trace:mfplat:video_mediatype_GetBlobSize 020CA2C8, MF_MT_USER_DATA, 33FAFA84.
+0234:trace:mfplat:mfattributes_GetItem 0FF43A00, MF_MT_USER_DATA, 33FAFBA8.
+0234:trace:mfplat:video_mediatype_GetItem 020CA2C8, MF_MT_USER_DATA, 33FAFBD8.
+0:00:16.661464119  1167 0xc5dc2a40 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0258:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 020CF06C, 020CCD70, 32.
+0258:trace:mfplat:mediatype_SetUINT32 020CF06C, MF_MT_AUDIO_NUM_CHANNELS, 1.
+0258:trace:mfplat:mediatype_SetBlob 020CF06C, MF_MT_USER_DATA, 020CCD82, 14.
+0258:trace:mfplat:mediatype_SetBlob 020CF15C, MF_MT_USER_DATA, 0FF2D1D8, 38.
+0250:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 02128214, 02123E10, 40.
+0250:trace:mfplat:mediatype_SetUINT32 02128214, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0250:trace:mfplat:mediatype_GetItem 02128214, MF_MT_AUDIO_NUM_CHANNELS, 33FAFB68.
+0250:trace:mfplat:mediatype_CompareItem 02128214, MF_MT_AUDIO_NUM_CHANNELS, 33FAFB68 {VT_UI4: 2}, 33FAFB64.
+0250:trace:mfplat:mediatype_CompareItem 02128214, MF_MT_AUDIO_NUM_CHANNELS, 0FF54F28 {VT_UI4: 2}, 33FAFB60.
+0250:trace:mfplat:mediatype_GetItem 02128214, MF_MT_USER_DATA, 33FAFB48.
+0250:trace:mfplat:mfattributes_GetItem 020CF040, MF_MT_USER_DATA, 33FAFB78.
+0250:trace:mfplat:mediatype_GetItem 02128214, MF_MT_USER_DATA, 33FAFB48.
+0250:trace:mfplat:mfattributes_GetItem 020CF040, MF_MT_USER_DATA, 33FAFB78.
+0250:trace:mfplat:mediatype_GetItem 02128214, MF_MT_USER_DATA, 33FAFB48.
+0250:trace:mfplat:mfattributes_GetItem 020CF040, MF_MT_USER_DATA, 33FAFB78.
+0250:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 021282B4, 76A482A0, 30.
+0250:trace:mfplat:mediatype_SetUINT32 021282B4, MF_MT_AUDIO_NUM_CHANNELS, 6.
+0250:trace:mfplat:mediatype_SetBlob 021282B4, MF_MT_USER_DATA, 76A482B2, 12.
+0250:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 02128304, 76A64780, 40.
+0250:trace:mfplat:mediatype_SetUINT32 02128304, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0250:trace:mfplat:mediatype_SetBlob 02128304, MF_MT_USER_DATA, 76A64792, 22.
+0250:trace:mfplat:audio_mediatype_GetBlobSize 021282BC, MF_MT_USER_DATA, 33FAF6E0.
+0250:trace:mfplat:audio_mediatype_GetUINT32 021282BC, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0250:trace:mfplat:audio_mediatype_GetUINT32 021282BC, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0250:trace:mfplat:audio_mediatype_GetBlob 021282BC, MF_MT_USER_DATA, 02123EE2, 12, 00000000.
+0250:trace:mfplat:audio_mediatype_GetBlobSize 0212830C, MF_MT_USER_DATA, 33FAF6E0.
+0250:trace:mfplat:audio_mediatype_GetUINT32 0212830C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0250:trace:mfplat:audio_mediatype_GetUINT32 0212830C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF6E4.
+0250:trace:mfplat:audio_mediatype_GetBlob 0212830C, MF_MT_USER_DATA, 02123F12, 22, 00000000.
+0:00:21.203765036  1167 0xee236880 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:21.204033328  1167 0xee236880 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:21.204054859  1167 0xee236880 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse6> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f, mpegversion=(int)4, stream-format=(string)raw
+0:00:21.204058115  1167 0xee236880 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse6> Need codec_data for raw AAC
+0:00:21.204063425  1167 0xee236880 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse6> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)48000, channels=(int)6, channel-mask=(bitmask)0x000000000000003f, mpegversion=(int)4, stream-format=(string)raw
+0:00:21.204065409  1167 0xee236880 ERROR               aacparse gstaacparse.c:358:gst_aac_parse_sink_setcaps:<aacparse6> Need codec_data for raw AAC
+0:00:21.204082902  1167 0xee236880 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0250:trace:mfplat:transform_SetInputType iface 0B594D50, id 0, type 020CF074, flags 0x1.
+0250:trace:mfplat:audio_mediatype_GetBlobSize 020CF074, MF_MT_USER_DATA, 33FAF9E8.
+0250:trace:mfplat:audio_mediatype_GetUINT32 020CF074, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9EC.
+0250:trace:mfplat:audio_mediatype_GetUINT32 020CF074, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9EC.
+0250:trace:mfplat:audio_mediatype_GetBlob 020CF074, MF_MT_USER_DATA, 0FF81040, 14, 00000000.
+0250:trace:mfplat:transform_SetInputType iface 0B594D50, id 0, type 020CF074, flags 0.
+0250:trace:mfplat:audio_mediatype_GetBlobSize 020CF074, MF_MT_USER_DATA, 33FAF9F0.
+0250:trace:mfplat:audio_mediatype_GetUINT32 020CF074, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9F4.
+0250:trace:mfplat:audio_mediatype_GetUINT32 020CF074, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9F4.
+0250:trace:mfplat:audio_mediatype_GetBlob 020CF074, MF_MT_USER_DATA, 0FF81040, 14, 00000000.
+0250:trace:mfplat:mediatype_SetItem 021282B4, MF_MT_AUDIO_NUM_CHANNELS, 0FF4B7A8 {VT_UI4: 1}.
+0250:trace:mfplat:mediatype_SetItem 021282B4, MF_MT_USER_DATA, 0FF4B888 {VT_VECTOR|VT_UI1: 36F2FF88}.
+0250:trace:mfplat:mediatype_SetItem 02128304, MF_MT_AUDIO_NUM_CHANNELS, 0FF54F28 {VT_UI4: 2}.
+0250:trace:mfplat:mediatype_GetItem 02128304, MF_MT_AUDIO_NUM_CHANNELS, 00000000.
+0250:trace:mfplat:mediatype_GetBlobSize 02128304, MF_MT_USER_DATA, 33FAFA50.
+0250:trace:mfplat:mediatype_GetUINT32 02128304, MF_MT_AUDIO_NUM_CHANNELS, 33FAFA54.
+0250:trace:mfplat:mediatype_GetUINT32 02128304, MF_MT_AUDIO_NUM_CHANNELS, 33FAFA54.
+0250:trace:mfplat:mediatype_GetBlob 02128304, MF_MT_USER_DATA, 02123F28, 0, 00000000.
+0250:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 02128354, 33FAFAE4, 40.
+0250:trace:mfplat:mediatype_SetUINT32 02128354, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0250:trace:mfplat:mediatype_GetBlobSize 021282B4, MF_MT_USER_DATA, 33FAF960.
+0250:trace:mfplat:mediatype_GetUINT32 021282B4, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0250:trace:mfplat:mediatype_GetUINT32 021282B4, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0250:trace:mfplat:mediatype_GetBlob 021282B4, MF_MT_USER_DATA, 02123F12, 14, 00000000.
+0250:trace:mfplat:audio_mediatype_GetBlobSize 0212835C, MF_MT_USER_DATA, 33FAF960.
+0250:trace:mfplat:audio_mediatype_GetUINT32 0212835C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0250:trace:mfplat:audio_mediatype_GetUINT32 0212835C, MF_MT_AUDIO_NUM_CHANNELS, 33FAF964.
+0250:trace:mfplat:audio_mediatype_GetBlob 0212835C, MF_MT_USER_DATA, 36F305CA, 0, 00000000.
+0:00:21.204348519  1167 0xee236880 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:21.204528092  1167 0xee236880 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:21.204540566  1167 0xee236880 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse7> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:21.204543973  1167 0xee236880 LOG                 aacparse gstaacparse.c:520:gst_aac_parse_get_audio_object_type:<aacparse7> audio object type 2
+0:00:21.204545996  1167 0xee236880 LOG                 aacparse gstaacparse.c:531:gst_aac_parse_get_audio_sample_rate:<aacparse7> sampling_frequency_index: 7
+0:00:21.204547830  1167 0xee236880 LOG                 aacparse gstaacparse.c:569:gst_aac_parse_read_audio_specific_config:<aacparse7> channel_configuration: 1
+0:00:21.204551587  1167 0xee236880 INFO                aacparse gstaacparse.c:608:gst_aac_parse_read_audio_specific_config:<aacparse7> Parsed AudioSpecificConfig: 22050 Hz, 1 channels
+0:00:21.204553411  1167 0xee236880 DEBUG               aacparse gstaacparse.c:623:gst_aac_parse_read_audio_specific_config:<aacparse7> Need more code to parse humongous LOAS data, currently ignored
+0:00:21.204555885  1167 0xee236880 DEBUG               aacparse gstaacparse.c:335:gst_aac_parse_sink_setcaps: codec_data: object_type=2, sample_rate=22050, channels=1, samples=1024
+0:00:21.204559983  1167 0xee236880 DEBUG               aacparse gstaacparse.c:186:gst_aac_parse_set_src_caps:<aacparse7> sink caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:21.204600310  1167 0xee236880 DEBUG               aacparse gstaacparse.c:275:gst_aac_parse_set_src_caps:<aacparse7> setting src caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw, framed=(boolean)true, level=(string)1, base-profile=(string)lc, profile=(string)lc
+0250:trace:mfplat:mediatype_SetItem 02128304, MF_MT_AUDIO_NUM_CHANNELS, 0FF559A8 {VT_UI4: 2}.
+0250:trace:mfplat:mediatype_CompareItem 02128214, MF_MT_AUDIO_NUM_CHANNELS, 33FAF9A0 {VT_UI4: 2}, 33FAF99C.
+0250:trace:mfplat:mfattributes_GetItem 021282D8, MF_MT_USER_DATA, 33FAF9C8.
+0250:trace:mfplat:mediatype_GetItem 02128214, MF_MT_USER_DATA, 33FAF9F8.
+0250:trace:mfplat:mediatype_GetItem 0FFCD5BC, MF_MT_USER_DATA, 33FAFB48.
+0250:trace:mfplat:mfattributes_GetItem 020CF130, MF_MT_USER_DATA, 33FAFB78.
+0250:trace:mfplat:mfattributes_GetItem 0FFCD590, MF_MT_USER_DATA, 33FAFB00.
+0250:trace:mfplat:video_mediatype_GetItem 020CF160, MF_MT_USER_DATA, 33FAFB30.
+0250:trace:mfplat:mediatype_GetItem 0FFCD5BC, MF_MT_USER_DATA, 33FAFB48.
+0250:trace:mfplat:mfattributes_GetItem 020CF130, MF_MT_USER_DATA, 33FAFB78.
+0250:trace:mfplat:mfattributes_GetItem 0FFCD590, MF_MT_USER_DATA, 33FAFB00.
+0250:trace:mfplat:video_mediatype_GetItem 020CF160, MF_MT_USER_DATA, 33FAFB30.
+0250:trace:mfplat:mediatype_GetItem 0FFCD5BC, MF_MT_USER_DATA, 33FAFB48.
+0250:trace:mfplat:mfattributes_GetItem 020CF130, MF_MT_USER_DATA, 33FAFB78.
+0250:trace:mfplat:mfattributes_GetItem 0FFCD590, MF_MT_USER_DATA, 33FAFB00.
+0250:trace:mfplat:video_mediatype_GetItem 020CF160, MF_MT_USER_DATA, 33FAFB30.
+0250:trace:mfplat:video_mediatype_GetBlobSize 02128308, MF_MT_USER_DATA, 33FAF574.
+0250:trace:mfplat:video_mediatype_GetBlobSize 021283A8, MF_MT_USER_DATA, 33FAF574.
+0250:trace:mfplat:transform_SetInputType iface 0B6EE9EC, id 0, type 020CF160, flags 0x1.
+0250:trace:mfplat:transform_SetInputType iface 0B6EE9EC, id 0, type 020CF160, flags 0.
+0250:trace:mfplat:mediatype_GetItem 021283A4, MF_MT_AUDIO_NUM_CHANNELS, 00000000.
+0250:trace:mfplat:video_mediatype_GetItem 020CF160, MF_MT_AUDIO_NUM_CHANNELS, 33FAFAD8.
+0250:trace:mfplat:video_mediatype_GetBlobSize 020CF160, MF_MT_USER_DATA, 33FAF924.
+0250:trace:mfplat:video_mediatype_GetBlob 020CF160, MF_MT_USER_DATA, 0FF2A500, 38, 00000000.
+0250:trace:mfplat:mediatype_GetBlobSize 021283A4, MF_MT_USER_DATA, 33FAF924.
+0250:trace:mfplat:mediatype_GetItem 0FFCD5BC, MF_MT_USER_DATA, 33FAF9C8.
+0250:trace:mfplat:mfattributes_GetItem 02128418, MF_MT_USER_DATA, 33FAF9F8.
+0250:trace:mfplat:mediatype_SetItem 021283F4, MF_MT_AUDIO_NUM_CHANNELS, 0FF559A8 {VT_UI4: 2}.
+0250:trace:mfplat:mediatype_GetBlobSize 021283F4, MF_MT_USER_DATA, 33FAFC94.
+0250:trace:mfplat:mediatype_GetUINT32 021283F4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFC98.
+0250:trace:mfplat:mediatype_GetUINT32 021283F4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFC98.
+0250:trace:mfplat:mediatype_GetBlob 021283F4, MF_MT_USER_DATA, 02123F88, 0, 00000000.
+0250:trace:mfplat:MFInitMediaTypeFromWaveFormatEx 02128354, 33FAFD28, 40.
+0250:trace:mfplat:mediatype_SetUINT32 02128354, MF_MT_AUDIO_NUM_CHANNELS, 2.
+0:00:21.208330792  1167 0xee236880 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop
+0250:trace:mfplat:mediatype_GetBlobSize 021282B4, MF_MT_USER_DATA, 33FAFBA8.
+0250:trace:mfplat:mediatype_GetUINT32 021282B4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0250:trace:mfplat:mediatype_GetUINT32 021282B4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0250:trace:mfplat:mediatype_GetBlob 021282B4, MF_MT_USER_DATA, 02123F72, 14, 00000000.
+0250:trace:mfplat:audio_mediatype_GetBlobSize 0212835C, MF_MT_USER_DATA, 33FAFBA8.
+0250:trace:mfplat:audio_mediatype_GetUINT32 0212835C, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0250:trace:mfplat:audio_mediatype_GetUINT32 0212835C, MF_MT_AUDIO_NUM_CHANNELS, 33FAFBAC.
+0250:trace:mfplat:audio_mediatype_GetBlob 0212835C, MF_MT_USER_DATA, 36F306CA, 0, 00000000.
+0:00:21.208447134  1167 0xee236880 DEBUG               aacparse gstaacparse.c:156:gst_aac_parse_init: initialized
+0:00:21.208638078  1167 0xee236880 DEBUG               aacparse gstaacparse.c:1507:gst_aac_parse_start: start
+0:00:21.208654259  1167 0xee236880 DEBUG               aacparse gstaacparse.c:310:gst_aac_parse_sink_setcaps:<aacparse8> setcaps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:21.208657706  1167 0xee236880 LOG                 aacparse gstaacparse.c:520:gst_aac_parse_get_audio_object_type:<aacparse8> audio object type 2
+0:00:21.208659539  1167 0xee236880 LOG                 aacparse gstaacparse.c:531:gst_aac_parse_get_audio_sample_rate:<aacparse8> sampling_frequency_index: 7
+0:00:21.208661283  1167 0xee236880 LOG                 aacparse gstaacparse.c:569:gst_aac_parse_read_audio_specific_config:<aacparse8> channel_configuration: 1
+0:00:21.208663397  1167 0xee236880 INFO                aacparse gstaacparse.c:608:gst_aac_parse_read_audio_specific_config:<aacparse8> Parsed AudioSpecificConfig: 22050 Hz, 1 channels
+0:00:21.208665090  1167 0xee236880 DEBUG               aacparse gstaacparse.c:623:gst_aac_parse_read_audio_specific_config:<aacparse8> Need more code to parse humongous LOAS data, currently ignored
+0:00:21.208667595  1167 0xee236880 DEBUG               aacparse gstaacparse.c:335:gst_aac_parse_sink_setcaps: codec_data: object_type=2, sample_rate=22050, channels=1, samples=1024
+0:00:21.208671582  1167 0xee236880 DEBUG               aacparse gstaacparse.c:186:gst_aac_parse_set_src_caps:<aacparse8> sink caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw
+0:00:21.208704666  1167 0xee236880 DEBUG               aacparse gstaacparse.c:275:gst_aac_parse_set_src_caps:<aacparse8> setting src caps: audio/mpeg, layout=(string)interleaved, rate=(int)22050, channels=(int)1, channel-mask=(bitmask)0x0000000000000000, codec_data=(buffer)1388, mpegversion=(int)4, stream-format=(string)raw, framed=(boolean)true, level=(string)1, base-profile=(string)lc, profile=(string)lc
+0250:trace:mfplat:mediatype_GetItem 021283F4, MF_MT_AUDIO_NUM_CHANNELS, 33FAFD20.
+0250:trace:mfplat:mediatype_CompareItem 02128214, MF_MT_AUDIO_NUM_CHANNELS, 33FAFD20 {VT_UI4: 2}, 33FAFD1C.
+0250:trace:mfplat:video_mediatype_GetBlobSize 02128498, MF_MT_USER_DATA, 33FAFB9C.
+0250:trace:mfplat:mfattributes_GetItem 0FFCD590, MF_MT_USER_DATA, 33FAFC88.
+0250:trace:mfplat:video_mediatype_GetItem 02128498, MF_MT_USER_DATA, 33FAFCB8.
+0250:trace:mfplat:mediatype_SetItem 021285D4, MF_MT_AUDIO_NUM_CHANNELS, 0FF559A8 {VT_UI4: 2}.
+0250:trace:mfplat:video_mediatype_GetBlobSize 021286C8, MF_MT_USER_DATA, 33FAFA84.
+0250:trace:mfplat:mfattributes_GetItem 0FFCD590, MF_MT_USER_DATA, 33FAFBA8.
+0250:trace:mfplat:video_mediatype_GetItem 021286C8, MF_MT_USER_DATA, 33FAFBD8.
+0:00:21.966944516  1167 0xc5dc2a40 DEBUG               aacparse gstaacparse.c:1534:gst_aac_parse_stop: stop

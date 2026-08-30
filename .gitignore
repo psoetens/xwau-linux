@@ -1,0 +1,19 @@
+# Upstream / WIP binary drops staged by hand — never part of a release
+*.zip
+*.odt
+external/
+
+# Third-party user crash reports (contain other people's usernames/paths)
+user-reports/
+
+# Soak-harness run output (100+ MB of per-run CSV/logs)
+reports/soak-runs/
+reports/soak-sideprocess-on/
+va_snapshots*/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Dev-station pilot vault: its own git tree, never pushed (see local/README.md)
+local/

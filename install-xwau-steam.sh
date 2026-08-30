@@ -6,7 +6,8 @@
 # Steam Linux Runtime container: wine-11, DXVK, libvkd3d, gstreamer codecs, and
 # wine-mono. This installer only lays down the game files + config and tells you
 # how to point Steam at Proton. The 32-bit game runs under WoW64; hooks run
-# in-process (no sidecar); full-res skins; HD concourse + HD video.
+# with their resources loaded from the XWAU side processes (EnableSideProcess=1);
+# full-res skins; HD concourse + HD video.
 #
 # Download the XWAU 2025 zips yourself from https://www.xwaupgrade.com/ :
 #   XWAU2025_Full_1.0.0.zip and XWAU2025_UPD_1.1.0.zip
@@ -17,8 +18,10 @@
 # Options:
 #   --game-dir PATH   game dir (default: auto-detect Steam)
 #   --work-dir PATH   scratch dir (default: ~/.cache/xwau-linux-install)
-#   --release TAG     win64 binary release to install (default v0.5.2)
-#   --bin-dir PATH    local win64 binaries (optional dev override; default: download from --release)
+#   --our-binaries    install psoetens-built binaries from --release instead of the
+#                     official XWAU2025_Linux.zip (default is the official zip)
+#   --release TAG     our-binaries release tag (fallback source; default v0.6.0)
+#   --bin-dir PATH    local win64 binaries (dev override; implies --our-binaries)
 #   --ratio {2,3}     XWAU aspect-ratio finalize (default 2 = 16:9)
 #   --preset NAME     veryLow|Low|Medium|High|Ultra (default High)
 #   --resolution WxH  force [hook_resolution]
@@ -43,15 +46,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------------------------------------------------------------- defaults
 WORK="$HOME/.cache/xwau-linux-install"
-STEAM_ROOT="$HOME/.local/share/Steam"
+# First existing Steam root: native, else Flatpak/Snap (see xwau_steam_roots).
+# Falls back to the native path if none exist yet; --steam-root overrides.
+STEAM_ROOT="$(xwau_steam_roots | head -n1)"; : "${STEAM_ROOT:=$HOME/.local/share/Steam}"
 COMPAT_DIR="$STEAM_ROOT/compatibilitytools.d"
 WRAP="$HOME/.local/share/xwau-linux/xwa-steam-run.sh"   # host launch wrapper (silences GNOME not-responding dialog during shader compile)
-RELEASE_TAG="v0.5.2"          # win64 binaries are downloaded from this release
+RELEASE_TAG="v0.6.0"          # our-binaries fallback release (--our-binaries/--bin-dir)
 APPID=361670
 PROTON_TOKEN="proton_11"      # Steam compat-tool id for Proton 11 (override: --proton-token)
 DO_STEAM_CONFIG=1             # auto-set compat tool + launch options (needs Steam closed)
 STEAM_CONFIG_ONLY=0          # --steam-config-only: just (re)apply the Steam config + wrapper
-GAME="" XWAU_FULL="" XWAU_UPD="" BIN_DIR=""   # --bin-dir = optional local-build override
+OUR_BINARIES=0               # default: official XWAU2025_Linux.zip
+GAME="" XWAU_FULL="" XWAU_UPD="" BIN_DIR=""   # --bin-dir = optional local-build override (implies --our-binaries)
 RATIO="" PRESET="" RESOLUTION="" CONCOURSE_PACE=""   # empty = default (or manifest, on --reinstall)
 SKIP_XWAU=0 SKIP_BINARIES=0 SKIP_CONFIGS=0
 REMOVE=0 REINSTALL=0
@@ -60,7 +66,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --game-dir) GAME="$2"; shift 2 ;;
         --work-dir) WORK="$2"; shift 2 ;;
-        --bin-dir) BIN_DIR="$2"; shift 2 ;;
+        --our-binaries) OUR_BINARIES=1; shift ;;
+        --bin-dir) BIN_DIR="$2"; OUR_BINARIES=1; shift 2 ;;
         --release) RELEASE_TAG="$2"; shift 2 ;;
         --xwau-full) XWAU_FULL="$2"; shift 2 ;;
         --xwau-upd) XWAU_UPD="$2"; shift 2 ;;
@@ -77,7 +84,7 @@ while [ $# -gt 0 ]; do
         --skip-configs) SKIP_CONFIGS=1; shift ;;
         --remove) REMOVE=1; shift ;;
         --reinstall) REINSTALL=1; shift ;;
-        -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "unknown option: $1 (see --help)"; exit 2 ;;
     esac
 done
@@ -91,12 +98,25 @@ if [ "$DO_STEAM_CONFIG" = 1 ] && pgrep -x steam >/dev/null 2>&1; then
     die "Steam is running — close it completely and re-run, or pass --no-steam-config to install without changing Steam's config."
 fi
 
+# DO NOT ADD PROTON_USE_WOW64=1 HERE (or to the Steam Launch Options).
+# It runs the 32-bit game inside a 64-BIT process. The STANDALONE installer does
+# use new-WoW64, but only because it also ships a matching 64-bit codec stack
+# (see 5829ec1). Proton's container is not set up that way, so with the flag set:
+#   - the game gets NO audio at all (A3dCreate failed)
+#   - gstreamer's aacparse fails ("Need codec_data for raw AAC")
+#   - the intro movie aborts glibc (munmap_chunk: invalid pointer) at its end,
+#     killing the process; the err:seh "invalid frame" lines are the aftermath.
+# Verified 2026-08-28: Steam had worked for a long time WITHOUT the flag, broke
+# with it, and worked again the moment xwa-steam-run.sh unset it (audio back,
+# intro movie completed, mission entered and exited cleanly).
+# The wrapper unsets it defensively; SOAK_USE_WOW64=1 re-enables for A/B tests.
+
 # Steam Launch Options the installer sets/prints. WINEDLLOVERRIDES makes the
 # game-dir ddraw/dinput hooks load. The xwa-steam-run.sh prefix runs on the host
 # (outside the Proton container) and silences GNOME's "not responding" dialog for
 # the duration of the game — first-launch DXVK shader compile briefly hangs the
 # window. (We do NOT wrap %command% itself; the prefix just brackets it.)
-LAUNCH_OPTS="WINEDLLOVERRIDES=\"ddraw=n,b;dinput=n,b;dinput8=n,b;windowscodecs=b\" \"$WRAP\" %command%"
+LAUNCH_OPTS="DXVK_FRAME_RATE=60 WINEDLLOVERRIDES=\"ddraw=n,b;dinput=n,b;dinput8=n,b;windowscodecs=b\" \"$WRAP\" %command%"
 
 print_manual_steam_steps() {
     cat <<EOF
@@ -274,11 +294,21 @@ echo "    proton prefix: $PFX"
 xwau_vanilla_backup "$GAME"
 
 # ---------------------------------------------------------------- step 6: XWAU payloads
+xwau_protect_root_pilots "$GAME"   # XWAU migrates root *.plt into UserData/ -- never clobber the live pilot
 [ "$SKIP_XWAU" = 1 ] || xwau_payload_replay "$SCRIPT_DIR" "$GAME" \
     "$USERPROFILE" "$WORK" "$XWAU_FULL" "$XWAU_UPD" "$RATIO" "$PRESET"
 
 # ---------------------------------------------------------------- step 7: binaries
-[ "$SKIP_BINARIES" = 1 ] || xwau_install_binaries "$GAME" "$BIN_DIR" "$RELEASE_TAG" "$WORK"
+if [ "$SKIP_BINARIES" != 1 ]; then
+    if [ "$OUR_BINARIES" = 1 ]; then
+        xwau_install_binaries "$GAME" "$BIN_DIR" "$RELEASE_TAG" "$WORK"
+    else
+        xwau_install_official_linux "$GAME" "$WORK"
+    fi
+    # Overlay our bundled fixes (concourse hook, ddraw) over whichever set was
+    # installed — both ship the stock upstream binaries.
+    xwau_install_payload_overlays "$GAME" "$SCRIPT_DIR"
+fi
 
 # ---------------------------------------------------------------- step 8: config
 [ "$SKIP_CONFIGS" = 1 ] || xwau_config_overlay "$GAME" "$RESOLUTION" "$CONCOURSE_PACE"
